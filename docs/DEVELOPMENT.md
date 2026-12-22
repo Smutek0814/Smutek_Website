@@ -44,7 +44,11 @@
 
 Markdown 与 JSON 采用同目录临时文件 + 重命名提交。JSON 读改写使用 `updateJSON` 或 `withFileLock` 串行保护；直接替换不会自动合并更新。锁仅覆盖单 Node 进程，部署时不要让多个后台进程共用数据目录。
 
+只读展示可使用默认值。统计、站点资料、友链、公告、项目与歌单的读改写使用 `forUpdate`，仅文件不存在时允许从默认值开始。读取失败或格式错误时先保留原件，核对文件和最近备份，修复后再保存。这里检查顶层结构及默认值中已声明的列表类型，不代替完整字段校验。
+
 构建与回滚共用 `.build-lock`。构建先阻止新的后台内容写入并等待已进入的写请求结束，固定输入到锁目录内的独立副本。副本无 Astro 缓存，不清理正在开发使用的共享缓存。公开页面 JSON 采用字段白名单，音频和壁纸从 release 输出。评论独立使用官方实时数据库，先显后审，回复/隐藏/删除及评论计数即时更新，不随 release 回滚。回滚切换静态页面、公开页面数据与媒体；编辑源文件和运行库保持最新。Windows junction 切换存在短暂空窗，不能把它表述为与 Linux 完全相同的原子替换。
+
+锁目录超过 15 分钟且无有效属主时，下一次构建或回滚会尝试一次清理。存活进程仍持锁，清理失败时保留错误。发布与回滚要求目标包含 `index.html` 文件。若 `current` 为实体目录，发布先准备新链接，再把原目录改名为 `current.legacy-<时间>`。切换失败时尝试恢复原件，恢复失败应按日志检查保留路径。
 
 ## 主要实现位置
 
@@ -58,6 +62,7 @@ Markdown 与 JSON 采用同目录临时文件 + 重命名提交。JSON 读改写
 | 前台生命周期 | `src/scripts/site/index.js`，首次 page-load 初始化，换页 after-swap 准备新帧、before-swap 清理，同一 body 只初始化一次 |
 | 项目 AI / 本地 Markdown 导入 | `admin/lib/project-ai.mjs`、`admin/public/project-ai.js`；`admin/lib/content.mjs` 的 `parseMarkdownImport` |
 | 后台交互/视图 | `admin/public/interface.js`、`visualizations.js`、`ui-model.js` |
+| 前台可视化编辑 | `src/scripts/inline/edit-bootstrap.js`（入口）、`src/lib/edit-schema.js`（字段契约）、`src/lib/edit-attrs.js`（标注）、`admin/public/editor/editor.js`（面板与保存） |
 | 后台材质/动效 | `admin/public/pearl.css`、`motion.js`、`login-scene.js` |
 | 光标/目录/渐进模糊/玻璃 | `src/lib/cursor-settings.js`、`src/scripts/site/`、`src/components/ProgressiveBlur.astro`、`src/lib/liquid-glass.js` |
 
@@ -70,7 +75,9 @@ npm ci
 npm run verify
 ```
 
-`verify` 依次运行 ESLint、`node --test`、Astro check、真实构建与产物检查，任一步失败即停止后续阶段。排查时可分别运行 `npm run lint`、`npm test`、`npm run check`、`npm run build`、`npm run check:dist`。脚本退出成功不等于远端 CI 已完成。
+`verify` 依次运行 ESLint、`node --test`、Astro check、真实构建、产物检查与编辑落点检查，任一步失败即停止后续阶段。排查时可分别运行 `npm run lint`、`npm test`、`npm run check`、`npm run build`、`npm run check:dist`、`npm run check:edit-targets`。脚本退出成功不等于远端 CI 已完成。
+
+`check:edit-targets` 读取构建产物，核对页面上的 `data-akiro-edit` / `data-akiro-item` / `data-akiro-section` 都已注册在共享 schema 中，并确认除工具栏字段、区块开关与数据缺席的分区外，每个字段都有真实落点；新增可编辑字段时必须同步 schema 与页面标注。
 
 Node 测试覆盖内容校验、原子写入/并发队列、Windows 发布与失败保留、草稿隔离、真实 Astro 构建、删除缓存、回滚计数、音频校验、HTTP 鉴权、独立评论持久化/迁移、项目缓存、壁纸与外观契约。产物检查核对字体、脚本打包、开发残留和搜索 URL 对应文件。
 
@@ -87,20 +94,21 @@ npx playwright install chromium
 | `npm run test:admin-ui` | 真实登录、模块导航、列表/视图、编辑与未保存保护、焦点和手机布局 |
 | `npm run test:admin-interactions` | 弹层再次点击收回、媒体引用区域、列表重开、发布完成态 |
 | `npm run test:editor-ui` | 页面分区跨区保存、Markdown 导入、预览图片对齐、失败保留与保存退出、导航友链、AI 预填 |
+| `npm run test:visual-editor` | 真实构建产物挂入隔离后台：编辑入口、未保存确认、重复保存保护、发布结果隔离、区块开关、项目/网址/友链记录面板与内容编辑跳转 |
 | `npm run test:announcement-session` | 公告首次展示、刷新/跨页/多标签去重、新会话及请求失败重试 |
-| `npm run test:palette-ui` | 四套配色与五风格/深浅色、持久化、默认配色实际保存及三视口导航布局 |
+| `npm run test:palette-ui` | 前台固定暖白陶土、旧偏好被忽略、深浅色对比度、9 类页面三视口导航布局；后台四套配色与站点默认主题字段 |
 | `npm run test:public-fixes` | 多公告关闭与切换、图片对齐、透明品牌与玻璃按钮、连续换页清理 |
-| `npm run test:refinement-ui` | 换页复用导航和滤镜、独立玻璃按钮交互、长网址无重叠、关于页悬停、全屏公告与 Escape |
+| `npm run test:refinement-ui` | 换页复用导航和滤镜、齐顶导航几何与当前页下划线、长网址无重叠、关于页悬停、全屏公告与 Escape |
 | `npm run test:admin-segments` | 主题、密度及视图选项对齐 |
-| `npm run test:public-ui` | 五种风格、三模式、导航焦点、横轨、列表/详情、手机和减少动画 |
+| `npm run test:public-ui` | 固定暖白陶土、7 个导航入口、主题切换、横轨、列表/详情、同源资源、手机和减少动画 |
 | `npm run test:empty-ui` | 空首页/归档/随笔/项目/关于/友链/导航/搜索与空索引 |
 | `npm run test:ui-polish` | 光标、字体、材质、主题、弹窗层级、设置持久化 |
 | `npm run test:alignment-ui` | 后台实际保存配置、刷新与前后台字段对齐 |
 | `npm run test:managed-player` | 模拟歌单与实际 WAV 播放、空歌单隐藏 |
 | `npm run test:comments-ui` | 本站评论：提交、回复、审核、设备标签、设置、导入导出、删除、权限 |
-| `npm run test:liquid-glass` | 位移纹理、真实像素差异、跨页、手机及滤镜降级 |
+| `npm run test:liquid-glass` | 导航磨砂栏回归：贴顶满宽、内层与正文同宽、滚动收紧、纯中文标签与下划线、窄屏收起（原液态玻璃断言，路 C 后已并入此项） |
 | `npm run test:reading-ui` | 目录定位、渐进模糊、对比度和评论输入布局 |
-| `npm run test:project-ui` | 统一项目目录、星标、缓存刷新、离线回退 |
+| `npm run test:project-ui` | 统一项目目录、星标、缓存刷新、畸形响应隔离、离线回退 |
 
 默认端口包括 4331、4336、4340、4343、4345、4347、4351 和 4414～4422 中的指定端口，部分入口共用端口，应顺序执行，避免端口冲突误测其他服务。
 

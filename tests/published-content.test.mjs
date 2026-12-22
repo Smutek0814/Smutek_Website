@@ -49,7 +49,7 @@ DRAFT_ONLY_SECRET_BODY
   // 验证真正的后台存储契约进入 Astro 构建，而非仅检查表单字段存在。
   const { saveProfile } = await fixture.importModule('site-data.mjs');
   await saveProfile({
-    presentation: { siteName: '配置回归站点', author: '配置作者', heroWords: ['后台轮换第一句', '后台轮换第二句'], writingTitle: '后台配置文章区', quoteText: '后台保存的首页结语', showStatus: false, showProjects: false, defaultStyle: 'glass', defaultTheme: 'dark', wallpaperMode: 'gradient', navItems: ['/notes/'] },
+    presentation: { siteName: '配置回归站点', author: '配置作者', heroWords: ['后台轮换第一句', '后台轮换第二句'], writingTitle: '后台配置文章区', quoteText: '后台保存的首页结语', showStatus: false, showProjects: false, defaultTheme: 'dark', wallpaperMode: 'gradient' },
     hero: { socials: [] }, footer: { links: [] },
   });
   const env = { ...process.env, PUBLIC_NETEASE_PLAYLIST_ID: '', PUBLIC_TWIKOO_ENV_ID: '' };
@@ -67,7 +67,8 @@ DRAFT_ONLY_SECRET_BODY
   assert.match(homepage, /aria-label="后台轮换第一句"/);
   assert.match(homepage, /后台配置文章区/);
   assert.match(homepage, /后台保存的首页结语/);
-  assert.match(homepage, /data-default-style="glass"/);
+  assert.match(homepage, /data-style="life"/);
+  assert.match(homepage, /data-palette="original"/);
   assert.match(homepage, /data-default-theme="dark"/);
   assert.match(homepage, /data-wallpaper-mode="gradient"/);
   assert.doesNotMatch(homepage, /class="atlas-section atlas-status-section"/);

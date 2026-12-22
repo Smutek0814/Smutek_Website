@@ -3,15 +3,18 @@ export function initProgress(signal) {
   const bar = document.querySelector('[data-reading-progress]');
   const article = document.querySelector('.article');
   const toTop = document.querySelector('[data-to-top]');
-  let ticking = false;
+  let frame = 0;
 
   const update = () => {
-    ticking = false;
+    frame = 0;
     const scrollY = window.scrollY;
 
-    if (bar && article) {
-      const start = article.offsetTop;
-      const total = article.offsetHeight - window.innerHeight;
+    // 进度线挂在导航底边：文章页按正文区间算（进正文前为 0），
+    // 其他页退化成整页滚动进度，长期列表页也能看出还剩多少。
+    if (bar) {
+      const pageTotal = document.documentElement.scrollHeight - window.innerHeight;
+      const start = article ? article.offsetTop : 0;
+      const total = article ? article.offsetHeight - window.innerHeight : pageTotal;
       const progress = total > 0 ? (scrollY - start) / total : 0;
       bar.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
     }
@@ -22,12 +25,10 @@ export function initProgress(signal) {
   };
 
   const onScroll = () => {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }
+    if (!frame) frame = window.requestAnimationFrame(update);
   };
 
+  signal.addEventListener('abort', () => window.cancelAnimationFrame(frame), { once: true });
   window.addEventListener('scroll', onScroll, { passive: true, signal });
   window.addEventListener('resize', onScroll, { passive: true, signal });
   update();

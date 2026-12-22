@@ -104,6 +104,7 @@ const articleSchema = {
       </div>
       <h1>{post.data.title}</h1>
       <p>{description}</p>
+      <button type="button" class="akiro-add-inline" data-akiro-content-edit="posts" data-akiro-content-id={post.id}>编辑文章</button>
       {tags.length > 0 && (
         <div class="tag-list" aria-label="标签">
           {tags.map((tag) => <span>{tag}</span>)}
@@ -118,7 +119,7 @@ const articleSchema = {
           loading="eager"
           fetchpriority="high"
           referrerpolicy="no-referrer"
-          onerror="this.onerror=null;this.src='/covers/fallback.svg'"
+          onerror="this.removeAttribute('onerror');this.setAttribute('src','/covers/fallback.svg')"
         /></div>
       )}
     </header>
@@ -134,7 +135,7 @@ const articleSchema = {
             loading="eager"
             fetchpriority="high"
             referrerpolicy="no-referrer"
-            onerror="this.onerror=null;this.src='/covers/fallback.svg'"
+            onerror="this.removeAttribute('onerror');this.setAttribute('src','/covers/fallback.svg')"
           /></div>
         )}
         <div class="post-content">

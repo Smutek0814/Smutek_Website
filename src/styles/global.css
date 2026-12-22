@@ -178,7 +178,7 @@ html {
   color: var(--text);
   background: var(--bg);
   scroll-behavior: smooth;
-  scroll-padding-top: 6.5rem;
+  scroll-padding-top: 5rem;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -1906,7 +1906,7 @@ html[data-theme-mode="auto"] .theme-toggle .theme-toggle__auto {
   margin-top: 2.6rem;
   margin-bottom: 0.8rem;
   letter-spacing: -0.02em;
-  scroll-margin-top: 6.5rem;
+  scroll-margin-top: 5rem;
 }
 
 .post-content h1 {
@@ -2095,22 +2095,8 @@ html[data-theme-mode="auto"] .theme-toggle .theme-toggle__auto {
 }
 
 /* ---------- 阅读进度 + 返回顶部 ---------- */
-.reading-progress {
-  position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 30;
-  height: 3px;
-  pointer-events: none;
-}
-
-.reading-progress span {
-  display: block;
-  height: 100%;
-  background: var(--brand);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 0.1s linear;
-}
+/* 阅读进度线已并入导航底边（styles/atlas.css → .atlas-nav__progress），
+   这里只保留「回到顶部」浮控。 */
 
 .to-top {
   position: fixed;
@@ -3057,7 +3043,7 @@ html[data-theme-mode="auto"] .theme-toggle .theme-toggle__auto {
 }
 
 .notes-year {
-  scroll-margin-top: 7rem;
+  scroll-margin-top: 5.5rem;
 }
 
 .notes-year + .notes-year {
@@ -3102,7 +3088,7 @@ html[data-theme-mode="auto"] .theme-toggle .theme-toggle__auto {
   grid-template-columns: 7rem minmax(0, 1fr);
   column-gap: 2.8rem;
   align-items: start;
-  scroll-margin-top: 7rem;
+  scroll-margin-top: 5.5rem;
 }
 
 .note + .note {

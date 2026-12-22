@@ -115,6 +115,27 @@ app.get('/admin-assets/palettes.css', (_req, res) => {
   res.type('text/css').sendFile(path.join(ROOT, 'src/styles/palettes.css'));
 });
 
+// 可视化编辑层与前台共用同一份字段契约；浏览器端按原路径加载这三个模块。
+for (const [url, file] of [
+  ['/admin-assets/shared/presentation.js', 'src/lib/presentation.js'],
+  ['/admin-assets/shared/media-url.js', 'src/lib/media-url.js'],
+  ['/admin-assets/shared/edit-schema.js', 'src/lib/edit-schema.js'],
+]) {
+  app.get(url, (_req, res) => {
+    res.type('application/javascript').sendFile(path.join(ROOT, file));
+  });
+}
+
+// 编辑包必须每次校验更新；放在通用静态目录之前，避免被 1 小时缓存锁住。
+app.use(
+  '/admin-assets/editor',
+  express.static(path.join(ROOT, 'admin', 'public', 'editor'), {
+    etag: true,
+    lastModified: true,
+    setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+  }),
+);
+
 app.use(
   '/admin-assets',
   express.static(path.join(ROOT, 'admin', 'public'), { maxAge: '1h' }),
@@ -255,13 +276,26 @@ app.use((req, res, next) => {
 });
 
 // —— 页面路由 ——
-app.get('/admin/login', (req, res) => {
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// 登录页左侧展示真实概况：最近构建时间、文章数、待审评论数；
+// 任意一项查询失败都退化为「—」，不影响登录本身。
+app.get('/admin/login', wrap(async (req, res) => {
   if (req.session?.user) return res.redirect('/admin');
   const csrfToken = ensureCsrf(req);
-  res.send(views.loginPage({ csrfToken, error: null }));
-});
-
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+  const facts = { builtAt: null, posts: 0, pending: 0 };
+  try {
+    const status = build.lastBuildStatus();
+    const finishedAt = status?.finishedAt || status?.startedAt;
+    facts.builtAt = finishedAt ? new Date(finishedAt).toLocaleString('zh-CN', { hour12: false }) : null;
+    facts.posts = content.listEntries('posts').length;
+    // 评论采用先显后审：被隐藏的条目就是待处理队列。
+    facts.pending = (await commentsLib.adminCount()).hidden;
+  } catch (error) {
+    logWarn('登录页概况查询失败', error);
+  }
+  res.send(views.loginPage({ csrfToken, error: null, facts }));
+}));
 
 const currentBoot = (req) => ({
   user: req.session.user,

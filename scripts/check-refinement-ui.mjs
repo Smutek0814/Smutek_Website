@@ -26,13 +26,12 @@ try {
     return route.fulfill({ json: target === '/api/public/announcements' ? { items: announcements ? [{ id: 'refine', title: '全屏公告测试', content: '这是一条公告。' }] : [] } : {} });
   });
   await page.goto(base, { waitUntil: 'networkidle' });
-  const glassButton=page.locator('.atlas-nav__links a').first();
-  const buttonRect=await glassButton.boundingBox();
-  await glassButton.dispatchEvent('pointerdown',{button:0,clientX:buttonRect.x+buttonRect.width/2,clientY:buttonRect.y+buttonRect.height/2});
-  await expect(glassButton).toHaveClass(/is-liquid-pressed/);
-  assert.ok(await page.locator('.nav-button__light').evaluateAll((nodes)=>nodes.some((node)=>Number(node.style.opacity)>0)));
-  await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointerup')));
-  assert.ok(await glassButton.evaluate((el)=>el.getAnimations().some((animation)=>animation.effect.getTiming().duration===500)));
+  // 路 C 定案后导航是齐顶磨砂栏，逐按钮液态玻璃已下线：这里改为校验新的几何契约。
+  const navBox = await page.locator('[data-site-header]').boundingBox();
+  assert.equal(Math.round(navBox.y), 0, '导航贴住视口顶部');
+  assert.equal(Math.round(navBox.height), 72, '静止态导航高度 72px');
+  assert.equal(await page.locator('.atlas-nav__links a[aria-current="page"]').count(), 1, '当前页只出现一个下划线');
+  assert.equal(await page.locator('.nav-button__glass, .nav-button__light').count(), 0, '液态玻璃按钮已下线');
   await page.evaluate(() => {
     window.persistedNavigation=document.querySelector('[data-site-header]');
     window.persistedFilter=document.getElementById('akiro-nav-refraction');

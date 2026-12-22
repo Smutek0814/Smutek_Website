@@ -8,17 +8,13 @@ html[data-style] {
   --component-shadow: var(--shadow);
 }
 .atlas-section-intro h2,.atlas-status-card--wide h3,.atlas-home-quote p { white-space: pre-line; }
-.atlas-style-reset { margin-top:16px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 14px; color:var(--text-muted); background:var(--bg); cursor:pointer; font:inherit; font-size:11px; }
-.atlas-style-reset:hover { color:var(--brand); border-color:var(--brand); }
 
 html,
 body,
 button,
 input,
 select,
-textarea,
-.atlas-console .atlas-style-preview b,
-html[data-style] .atlas-style-preview b {
+textarea {
   font-family: var(--font-body);
 }
 :root body .about-collage__note>strong,:root body .about-collage__portrait figcaption { font-family: var(--font-body); }
@@ -224,20 +220,10 @@ html[data-style] .atlas-style-preview b {
   border-color: currentColor;
 }
 
-/* 用同一套圆角和边框响应瑞士、极简、玻璃与粗野主义风格。 */
+/* 用同一套圆角和边框响应前台固定风格。 */
 .spring-inner :is(.friend-card, .search-box, .taxonomy-panel, .note, .toc, .post-nav a, .related-posts__grid > a) {
   border-radius: var(--component-radius);
   border-color: var(--border);
-}
-
-html[data-style='glass'] :is(.cbox, .friend-apply, .citem__act) {
-  background: var(--glass-tint);
-  backdrop-filter: var(--glass-backdrop);
-}
-
-html[data-style='brutalist'] :is(.cbox, .friend-apply) {
-  border-width: 2px;
-  box-shadow: 5px 5px 0 var(--text);
 }
 
 /* 显式覆盖仅控制外观的 display，隐藏标记始终拥有最终优先级。 */

@@ -554,7 +554,8 @@ import { parseLrc } from '../lib/lrc.js';
           // 下方读取同版本静态快照，不在浏览器拉取不断变化的外部歌单。
         }
 
-        if (!managed) {
+        // Astro 开发服务器没有发布快照，离线时直接沿用空歌单处理。
+        if (!managed && !import.meta.env.DEV) {
           const response = await fetch('/_published/state.json', { signal: fetchController.signal });
           if (response.ok) {
             const state = await response.json();

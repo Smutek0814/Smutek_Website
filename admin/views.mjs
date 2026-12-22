@@ -48,11 +48,22 @@ const FIELD_PLACEMENT = {
   },
 };
 
+// 右侧设置面板按「发布 / SEO / 高级」分组：常用项默认展开，低频项收起。
+// 保存仍按 [data-field] 统一收集，分组只影响展示层级，不影响提交内容。
+const SETTING_GROUPS = {
+  posts: [
+    { title: '发布', open: true, fields: ['sticky', 'draft'] },
+    { title: 'SEO', open: true, fields: ['description', 'keywords', 'cover'] },
+    { title: '高级', open: false, fields: ['ai', 'main_color', 'author'] },
+  ],
+  notes: [{ title: '发布', open: true, fields: ['draft'] }],
+};
+
 const asArray = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 
 // 静态资源版本号：改 admin.css / admin.js 后递增即可让浏览器绕开 1 小时缓存，
 // 避免「改了样式但看到的还是旧文件」的排查成本（后台资源带 maxAge 缓存）。
-export const ASSET_V = '20261030-editorial-1';
+export const ASSET_V = '20261209-editorial-2';
 
 const UI_ASSETS = `<link rel="stylesheet" href="/admin-assets/pearl.css?v=${ASSET_V}" />
   <link rel="stylesheet" href="/admin-assets/studio.css?v=${ASSET_V}" />
@@ -125,23 +136,56 @@ const NAV_GROUPS = [
     label: '发布',
     items: [
       { href: '/admin/build', key: 'build', label: '构建发布', icon: '⟳' },
+      { href: '/?edit=1', key: 'visual-edit', label: '可视化编辑', icon: '✎', external: true },
       { href: '/', key: 'site', label: '查看网站', icon: '⌂', external: true },
     ],
   },
 ];
 
-export function layout({ title, active, user, boot, content }) {
-  const nav = NAV_GROUPS.map((group) => {
-    const label = group.label ? `<div class="nav__group">${esc(group.label)}</div>` : '';
+// 页首刊号：编号与侧边栏序号严格对应，英文名统一等宽大写。
+const PAGE_KICKER = {
+  dashboard: ['01', 'DASHBOARD'],
+  posts: ['02', 'POSTS'],
+  notes: ['03', 'NOTES'],
+  projects: ['04', 'PROJECTS'],
+  media: ['05', 'MEDIA'],
+  'site-content': ['06', 'PAGES'],
+  links: ['07', 'LINKS'],
+  music: ['08', 'MUSIC'],
+  announcements: ['09', 'ANNOUNCEMENTS'],
+  comments: ['10', 'COMMENTS'],
+  'site-stats': ['11', 'STATS'],
+  build: ['12', 'BUILD'],
+};
+
+// 顶栏中部的页面级主操作：每页只放一个真正推动当前工作的动作。
+const PAGE_ACTION = {
+  dashboard: { href: '/admin/posts/new', label: '写文章' },
+  posts: { href: '/admin/posts/new', label: '新建文章' },
+  notes: { href: '/admin/notes/new', label: '新建随笔' },
+  comments: { href: '/admin/comments?status=hidden', label: '去审核' },
+};
+
+export function layout({ title, active, user, boot, content, bare = false }) {
+  // 序号贯穿全部分组（01–13），分组之间只用 1px 细线分隔，不再写文字标签。
+  let navNo = 0;
+  const nav = NAV_GROUPS.map((group, groupIndex) => {
+    // 首组前不加线，避免侧栏顶部出现孤立横线。
+    const sep = groupIndex === 0 ? '' : `<div class="nav__sep" role="separator" aria-label="${esc(group.label)}"></div>`;
     const items = group.items
       .map((item) => {
+        navNo += 1;
+        const no = String(navNo).padStart(2, '0');
         const cls = item.key === active ? 'nav__item nav__item--active' : 'nav__item';
         const attrs = item.external ? ' target="_blank" rel="noopener"' : '';
-        return `<a class="${cls}" href="${item.href}" title="${item.label}"${item.key === active ? ' aria-current="page"' : ''}${attrs}><span class="nav__icon" aria-hidden="true">${navIcon(item.key)}</span><span class="nav__label">${item.label}</span></a>`;
+        return `<a class="${cls}" href="${item.href}" title="${item.label}"${item.key === active ? ' aria-current="page"' : ''}${attrs}><span class="nav__num" aria-hidden="true">${no}</span><span class="nav__icon" aria-hidden="true">${navIcon(item.key)}</span><span class="nav__label">${item.label}</span></a>`;
       })
       .join('\n        ');
-    return `${label}${items}`;
+    return `${sep}${items}`;
   }).join('\n        ');
+
+  const kicker = bare ? '' : PAGE_KICKER[active];
+  const action = PAGE_ACTION[active];
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -163,22 +207,22 @@ export function layout({ title, active, user, boot, content }) {
         <span class="nav-thumb" aria-hidden="true"></span>
         ${nav}
       </nav>
-      <div class="sidebar__foot">
-        <span>个人内容工作室</span><span aria-hidden="true">◇</span>
-      </div>
     </aside>
     <div class="workspace">
     <header class="pearl-topbar">
       <button type="button" class="icon-button" id="rail-toggle" aria-label="切换导航" aria-expanded="true">☰</button>
       <div class="crumbs" aria-label="当前位置"><span>博客后台</span><span aria-hidden="true">›</span><strong id="pearl-page-title">${esc(title)}</strong></div>
-      <span class="studio-save-state" id="studio-save-state" role="status" aria-live="polite">准备就绪</span>
-      <div class="spacer"></div>
-      <button type="button" class="command-trigger" id="command-open" aria-label="搜索页面与快捷操作">⌕ <span>搜索与快捷操作</span><kbd>Ctrl K</kbd></button>
-      <button type="button" class="icon-button" id="appearance-open" aria-label="外观设置">◐</button>
-      <button type="button" class="user-chip" id="user-menu-open" aria-haspopup="menu" aria-expanded="false"><span class="user-avatar" aria-hidden="true">${esc(String(user || '博').slice(0,1).toUpperCase())}</span><span class="user-name">${esc(user)}</span><span aria-hidden="true">⌄</span></button>
-      <button type="button" id="logout" hidden>退出登录</button>
+      <span class="studio-save-state" id="studio-save-state" role="status" aria-live="polite">已就绪</span>
+      <div class="pearl-topbar__primary">${action ? `<a class="btn btn--primary btn--sm pearl-topbar__action" href="${action.href}">${esc(action.label)}</a>` : ''}</div>
+      <div class="pearl-topbar__tools">
+        <button type="button" class="command-trigger" id="command-open" aria-label="搜索页面与快捷操作">⌕ <span>搜索</span><kbd>Ctrl K</kbd></button>
+        <button type="button" class="icon-button" id="appearance-open" aria-label="外观设置">◐</button>
+        <button type="button" class="user-chip" id="user-menu-open" aria-haspopup="menu" aria-expanded="false"><span class="user-avatar" aria-hidden="true">${esc(String(user || '博').slice(0,1).toUpperCase())}</span><span class="user-name">${esc(user)}</span><span class="user-caret" aria-hidden="true">⌄</span></button>
+        <button type="button" id="logout" hidden>退出登录</button>
+      </div>
     </header>
     <main class="main" id="main-content" tabindex="-1">
+      ${kicker ? `<p class="page-kicker"><span class="page-kicker__no">${kicker[0]}</span><span class="page-kicker__sep" aria-hidden="true">/</span>${kicker[1]}</p>` : ''}
       ${content}
     </main>
     </div>
@@ -194,7 +238,7 @@ export function layout({ title, active, user, boot, content }) {
 </html>`;
 }
 
-export function loginPage({ csrfToken, error }) {
+export function loginPage({ csrfToken, error, facts = {} }) {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -209,7 +253,13 @@ export function loginPage({ csrfToken, error }) {
   <section class="login-scene" aria-label="博客工作室">
     <canvas id="login-network" aria-hidden="true"></canvas>
     <div class="brand"><span class="brand__mark">◆</span><span>博客后台<small>个人内容工作室</small></span></div>
-    <div class="login-scene-copy"><h1>把日常写下来，<br />让好奇心继续生长。</h1><p>AI · Code · Web<br />记录实践、分享作品，也留下生活里的片刻。</p><div class="login-capabilities"><span>内容创作</span><span>读者互动</span><span>数据洞察</span><span>构建发布</span></div></div>
+    <div class="login-scene-copy"><h1>把日常写下来，<br />让好奇心继续生长。</h1><p>AI · Code · Web<br />记录实践、分享作品，也留下生活里的片刻。</p><div class="login-capabilities"><span>内容创作</span><span>读者互动</span><span>数据洞察</span><span>构建发布</span></div>
+      <dl class="login-facts" aria-label="站点概况">
+        <div><dt>最近构建</dt><dd id="login-fact-build">${esc(facts.builtAt || '尚未构建')}</dd></div>
+        <div><dt>文章</dt><dd id="login-fact-posts">${esc(facts.posts ?? '—')} 篇</dd></div>
+        <div><dt>待审评论</dt><dd id="login-fact-comments">${esc(facts.pending ?? '—')} 条</dd></div>
+      </dl>
+    </div>
     <div class="login-scene-foot"><div><div class="login-clock" id="login-clock"></div><span id="login-date"></span></div><span>◇ 写作，从此刻开始</span></div>
   </section>
   <section class="login-panel" aria-label="管理员登录">
@@ -226,7 +276,6 @@ export function loginPage({ csrfToken, error }) {
       <label class="field field--inline login-remember"><input type="checkbox" name="remember" checked /><span class="field__label">30 分钟内记住登录状态（免重复输入密码）</span></label>
       <button class="btn btn--primary btn--block" type="submit">登录</button>
     </form>
-    <p class="login-note">专注创作，余下的交给这里。</p>
   </div>
   </section>
   <div class="pearl-grain" aria-hidden="true"></div>
@@ -270,17 +319,19 @@ export function dashboardPage({ user, boot }) {
           </div>
         </div>
         <div class="dash-overview__actions">
-          <a class="btn btn--primary" href="/admin/posts/new">写文章</a>
-          <a class="btn" href="/admin/build">去发布</a>
-          <a class="btn" href="/admin/comments">看评论</a>
-          <a class="btn" href="/" target="_blank" rel="noopener">看网站</a>
+          <a class="btn btn--primary" href="/admin/build">去发布</a>
+          <div class="dash-links">
+            <a class="dash-link" href="/admin/posts/new">写文章</a>
+            <a class="dash-link" href="/admin/comments">看评论</a>
+            <a class="dash-link" href="/" target="_blank" rel="noopener">看网站</a>
+          </div>
         </div>
       </section>
 
       <!-- ================= 博客访问 ================= -->
       <section class="dash-section">
         <h2 class="dash-section__title"><span class="dash-section__mark">◈</span>博客访问</h2>
-        <div class="stats" id="dash-visit-stats"></div>
+        <div class="stats stats--visit" id="dash-visit-stats"></div>
 
         <section class="card">
           <div class="card__head">
@@ -443,7 +494,6 @@ export function listPage({ user, boot, collection, entries, trash = [] }) {
   const content = `
     <header class="page__head page__head--row">
       <div><h1>${esc(col.label)}</h1><p>共 ${entries.length} 篇${collection === 'posts' ? '，URL 由路径决定' : ''}。删除的内容会移入回收站，可随时恢复。</p></div>
-      <a class="btn btn--primary" href="/admin/${collection}/new">新建${esc(col.label)}</a>
     </header>
     <div class="card">
       <div class="table-wrap" role="region" tabindex="0" aria-label="数据表格"><table class="table">
@@ -480,7 +530,21 @@ export function editorPage({ user, boot, collection, entry, isNew }) {
 
   // 日期选择器为只读文本框，原生 required 不负责拦截；声明语义并由保存 API 强制校验。
   const metaFields = place.meta.map((name) => renderField(name, data[name], { required: name === 'date' && col.requireDate })).join('\n');
-  const settingsFields = place.settings.map((name) => renderField(name, data[name])).join('\n');
+  const slugField = `<label class="field">
+          <span class="field__label">路径 / slug</span>
+          <input class="input" type="text" id="slug" value="${esc(id)}" placeholder="如 技术/my-post 或 20260928-hello" />
+          <span class="field__hint">保存后 URL 为 <code id="url-preview">${esc(urlPrefix)}${esc(id)}/</code>。支持中文、字母、数字、点和连字符（用 / 分层），引号、空格等字符会自动替换为连字符。</span>
+        </label>`;
+  // 分组渲染：slug 属于发布必需项，固定放在第一组顶部。
+  const settingGroups = SETTING_GROUPS[collection]
+    .map((group, index) => {
+      const fields = group.fields.filter((name) => place.settings.includes(name)).map((name) => renderField(name, data[name])).join('\n');
+      return `<details class="settings-group"${group.open ? ' open' : ''}>
+          <summary class="settings-group__head">${esc(group.title)}</summary>
+          <div class="settings-group__body">${index === 0 ? slugField : ''}${fields}</div>
+        </details>`;
+    })
+    .join('\n');
 
   const content = `
     <header class="editor__topbar">
@@ -522,12 +586,7 @@ export function editorPage({ user, boot, collection, entry, isNew }) {
 
       <aside class="editor__side" aria-labelledby="editor-settings-title">
         <h2 class="editor__side-title" id="editor-settings-title">${collection === 'posts' ? '文章设置' : '随笔设置'}</h2>
-        <label class="field">
-          <span class="field__label">路径 / slug</span>
-          <input class="input" type="text" id="slug" value="${esc(id)}" placeholder="如 技术/my-post 或 20260928-hello" />
-          <span class="field__hint">保存后 URL 为 <code id="url-preview">${esc(urlPrefix)}${esc(id)}/</code>。支持中文、字母、数字、点和连字符（用 / 分层），引号、空格等字符会自动替换为连字符。</span>
-        </label>
-        ${settingsFields}
+        ${settingGroups}
         <p class="field__hint">${isNew ? '保存后到「构建发布」上线。' : '保存只写入文件，不会立即上线。'}</p>
       </aside>
     </div>
@@ -586,7 +645,8 @@ export function editorPage({ user, boot, collection, entry, isNew }) {
       </div>
       <input type="file" id="img-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden />
     </div>`;
-  return layout({ title: pageTitle, active: collection, user, boot, content });
+  // 编辑器自带顶栏与画布，不再插入页首刊号，避免与写作界面抢视觉。
+  return layout({ title: pageTitle, active: collection, user, boot, content, bare: true });
 }
 
 export function mediaPage({ user, boot, files }) {

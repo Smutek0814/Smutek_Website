@@ -1,6 +1,7 @@
 ---
 import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { itemAttrs } from '../lib/edit-attrs';
 import { getNavCategories } from '../lib/site-content';
 
 // 历史分类在展示层合并，旧数据无需预先迁移也能完整显示。
@@ -23,6 +24,7 @@ const total = categories.reduce((sum, c) => sum + c.links.length, 0);
     <p class="eyebrow">Navigation</p>
     <h1>网址导航</h1>
     <p>常用网站与工具，共 {total} 个站点。</p>
+    <button type="button" class="akiro-add-inline" data-akiro-record-list="nav">管理网址</button>
   </header>
 
   {categories.length === 0 ? (
@@ -57,6 +59,7 @@ const total = categories.reduce((sum, c) => sum + c.links.length, 0);
                 rel="noopener noreferrer"
                 data-nav-link
                 data-keywords={`${link.name} ${link.desc} ${cat.name}`.toLowerCase()}
+                {...itemAttrs('nav', link.url)}
               >
                 <span class="navlink__icon" aria-hidden="true">
                   <Icon name="globe" size={18} />

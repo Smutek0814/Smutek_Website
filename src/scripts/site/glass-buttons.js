@@ -1,3 +1,5 @@
+// 已停用（路 C）：导航不再逐按钮注入玻璃面（.nav-button__glass / __light），
+// 7 个链接 + 3 个工具按钮的克隆滤镜与 canvas 位移图全部下线。保留文件备材质回收。
 import { glassSpring } from '../../lib/liquid-glass.js';
 import { applyGlassTexture } from './glass-textures.js';
 

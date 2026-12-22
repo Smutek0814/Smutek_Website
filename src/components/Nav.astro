@@ -2,36 +2,45 @@
 import Icon from './Icon.astro';
 import { site } from '../lib/posts';
 import { getPresentation } from '../lib/site-content';
+import { editAttrs } from '../lib/edit-attrs';
 const presentation = getPresentation();
 const items = [
-  { href: '/', label: '首页', en: 'Home', icon: 'spark' },
+  { href: '/', label: '首页', en: 'Home', icon: 'house' },
   { href: '/archive/', label: '文章归档', en: 'Writing', icon: 'archive' },
   { href: '/projects/', label: '项目实验', en: 'Projects', icon: 'layers' },
   { href: '/notes/', label: '日常碎片', en: 'Notes', icon: 'bookmark' },
   { href: '/nav/', label: '网址收藏', en: 'Bookmarks', icon: 'compass' },
   { href: '/friends/', label: '友情链接', en: 'Friends', icon: 'heart' },
-  { href: '/about/', label: '关于作者', en: 'About', icon: 'smile' },
+  { href: '/about/', label: '关于作者', en: 'About', icon: 'smile-face' },
 ];
 const current = (href: string) => href === '/' ? Astro.url.pathname === '/' : Astro.url.pathname.startsWith(href);
 ---
 <header class="atlas-nav" data-site-header transition:persist="site-navigation" transition:animate="none">
-  <span class="atlas-nav__glass" aria-hidden="true"></span>
-  <span class="atlas-nav__light" aria-hidden="true"></span>
-  <a class="atlas-brand" href="/" aria-label={`${site.author} 首页`} data-magnetic>
-    <img class="atlas-brand__avatar" src={site.avatar} alt="" width="38" height="38" /><span>{site.author}<small>{presentation.brandCaption}</small></span>
-  </a>
-  <nav class="atlas-nav__links" aria-label="主导航">
-    {items.filter((item) => presentation.navItems.includes(item.href)).map((item) => (
-      <a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><span>{item.en}</span><small>{item.label}</small></a>
-    ))}
-  </nav>
-  <div class="atlas-nav__tools">
-    <a href="/search/" class="atlas-icon" aria-label="搜索" aria-keyshortcuts="/ Meta+K" title="搜索（/）"><Icon name="search" size={19} /></a>
-    <button type="button" class="theme-toggle atlas-icon" data-theme-toggle aria-label="切换主题模式"><Icon name="sun" class="theme-toggle__sun" size={19} /><Icon name="moon" class="theme-toggle__moon" size={19} /><Icon name="monitor" class="theme-toggle__auto" size={19} /></button>
-    <button type="button" class="atlas-menu-toggle" data-menu-toggle aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false"><span>探索</span><span class="atlas-menu-lines" aria-hidden="true"><i></i><i></i></span></button>
+  <!-- 齐顶磨砂栏：整条贴边、与正文同宽的内层容器。滚动由 src/scripts/site/index.js 驱动：
+       向下滚收成仅图标矮栏（data-compact），向上滚与回顶恢复图标+文字；
+       底边进度线由 progress.js 写入。定案见 docs/NAV-ADMIN-REDESIGN.md（路 C 与第七节）。 -->
+  <div class="atlas-nav__inner">
+    <a class="atlas-brand" href="/" aria-label={`${site.author} 首页`} data-magnetic>
+      <img class="atlas-brand__avatar" src={site.avatar} alt="" width="38" height="38" {...editAttrs('presentation.avatar', 'media')} /><span><span {...editAttrs('presentation.author')}>{site.author}</span><small {...editAttrs('presentation.brandCaption')}>{presentation.brandCaption}</small></span>
+    </a>
+    <nav class="atlas-nav__links" aria-label="主导航">
+      {items.map((item) => (
+        <a href={item.href} aria-label={item.label} aria-current={current(item.href) ? 'page' : undefined} title={`${item.label} · ${item.en}`}>
+          <Icon name={item.icon} size={17} class="atlas-nav__icon" />
+          <span class="atlas-nav__label">{item.label}</span>
+        </a>
+      ))}
+    </nav>
+    <div class="atlas-nav__tools">
+      <a href="/search/" class="atlas-icon" aria-label="搜索" aria-keyshortcuts="/ Meta+K" title="搜索（/）"><Icon name="search" size={19} /></a>
+      <button type="button" class="theme-toggle atlas-icon" data-theme-toggle aria-label="切换主题模式" title="切换明暗主题"><Icon name="sun" class="theme-toggle__sun" size={19} /><Icon name="moon" class="theme-toggle__moon" size={19} /><Icon name="monitor" class="theme-toggle__auto" size={19} /></button>
+    </div>
   </div>
+  <!-- 底边进度线：文章页显示阅读进度，其他页显示整页滚动进度，与当前页下划线同色同一位置。 -->
+  <span class="atlas-nav__progress" data-reading-progress aria-hidden="true"></span>
 </header>
-<!-- 胶囊边缘使用有界位移，三通道仅作亚像素色散，保留液态玻璃的透光感。 -->
+<!-- 胶囊边缘使用有界位移，三通道仅作亚像素色散，保留液态玻璃的透光感。
+     导航改走路 C 后这套折射引擎暂不下线：留作身份胶囊 / 右下浮控的材质回收。 -->
 <svg class="atlas-glass-defs" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg" transition:persist="site-glass-definitions" transition:animate="none"><defs>
   <filter id="akiro-nav-refraction" filterUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
     <feImage preserveAspectRatio="none" result="nav-map" />
@@ -45,10 +54,3 @@ const current = (href: string) => href === '/' ? Astro.url.pathname === '/' : As
     <feBlend in="nav-rg" in2="nav-blue" mode="screen" />
   </filter>
 </defs></svg>
-<dialog id="site-menu" class="atlas-menu" aria-labelledby="menu-title" data-lenis-prevent>
-  <div class="atlas-menu__head"><div><small>EXPLORE THE JOURNAL</small><h2 id="menu-title">随处走走</h2></div><button type="button" class="atlas-icon" data-dialog-close aria-label="关闭导航">✕</button></div>
-  <nav aria-label="完整导航" class="atlas-menu__grid">
-    {items.map((item, i) => <a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><span class="atlas-menu__number">0{i + 1}</span><Icon name={item.icon} size={24} /><span><strong>{item.en}</strong><small>{item.label}</small></span><Icon name="arrow-up-right" size={18} /></a>)}
-  </nav>
-  <div class="atlas-menu__foot"><span>一点代码，一些日常。</span><a href="/rss.xml">RSS <Icon name="arrow-up-right" size={14} /></a></div>
-</dialog>

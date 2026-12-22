@@ -917,7 +917,6 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
         const type = input.dataset.presentationType;
         values[key] = type === 'boolean' ? input.checked : type === 'number' ? Number(input.value) : type === 'lines' ? input.value.split('\n').map((line) => line.trim()).filter(Boolean) : input.value;
       });
-      values.navItems = [...document.querySelectorAll('[data-presentation-nav]:checked')].map((input) => input.dataset.presentationNav);
       return values;
     };
     // 即时预览只写 textContent，不把后台输入插进 HTML；不会保存或发布任何内容。
@@ -1731,13 +1730,18 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
   function enterMain() { enterPage(mainEl); }
 
   // Sequence checks also cover the asynchronous leave animation.
-  async function swapMain(html, title, seq, nextBoot) {
+  async function swapMain(html, title, seq, nextBoot, topbarAction) {
     if (!mainEl || seq !== navSeq) return false;
     await leavePage(mainEl);
     if (seq !== navSeq) { resetPage(mainEl); return false; }
     pageController?.abort();
     stopDashboard();
     mainEl.innerHTML = html;
+    // 顶栏主操作属于页面级信息：无刷新导航只换 <main> 时会残留上一页的按钮，这里一并同步。
+    if (typeof topbarAction === 'string') {
+      const slot = document.querySelector('.pearl-topbar__primary');
+      if (slot) slot.innerHTML = topbarAction;
+    }
     if (nextBoot) window.__BOOT__ = nextBoot;
     if (title) document.title = title;
     resetPage(mainEl);
@@ -1828,7 +1832,8 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
           /* boot 解析失败保留旧值 */
         }
       }
-      if (!await swapMain(newMain.innerHTML, doc.title, seq, nextBoot)) return;
+      const nextAction = doc.querySelector('.pearl-topbar__primary');
+      if (!await swapMain(newMain.innerHTML, doc.title, seq, nextBoot, nextAction?.innerHTML ?? '')) return;
       if (push) history.pushState({}, '', target.pathname + target.search);
       setActiveNav(target.pathname);
       window.scrollTo({ top: 0 });

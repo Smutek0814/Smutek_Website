@@ -27,12 +27,12 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(base); await page.waitForLoadState('networkidle');
   const article = await page.locator('.atlas-writing-card a').first().getAttribute('href');
-  await check('首次访问使用系统光标，外观面板与默认暖白配色正常', async () => {
-    await page.locator('[data-style-toggle]').click();
-    // 自定义光标已从现有产品中移除，回归应验证当前入口和系统光标，而非点击旧标签。
-    assert.equal(await page.locator('[data-console-tab="cursor"],[data-cursor-setting]').count(), 0);
+  await check('首次访问使用系统光标，前台固定暖白陶土配色', async () => {
+    // 自定义光标与前台外观面板均已移除，回归改为验证入口不存在、配色固定。
+    assert.equal(await page.locator('[data-console-tab="cursor"],[data-cursor-setting],[data-style-toggle],#style-console').count(), 0);
     assert.notEqual(await page.locator('body').evaluate((el) => getComputedStyle(el).cursor), 'none');
-    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'original');
     assert.equal(await page.locator('html').evaluate((el) => getComputedStyle(el).getPropertyValue('--bg').trim()), '#faf9f5');
   });
   await check('目录点击能快速定位章节，重复点击和减少动画仍可用', async () => {
@@ -43,8 +43,12 @@ try {
       const link = links.nth(index);
       const id = decodeURIComponent((await link.getAttribute('href')).slice(1));
       await link.click(); await page.waitForTimeout(850);
-      const geometry = await page.evaluate((target) => ({ top:document.getElementById(target).getBoundingClientRect().top, bottom:document.querySelector('.atlas-nav').getBoundingClientRect().bottom }), id);
-      assert.ok(geometry.top >= geometry.bottom + 8 && geometry.top <= geometry.bottom + 55, JSON.stringify(geometry));
+      const geometry = await page.evaluate((target) => {
+        const nav = document.querySelector('.atlas-nav');
+        // 向下滚动后导航收成仅图标矮栏，但仍钉在顶部；标题要落在栏底下方那段留白里。
+        return { top:document.getElementById(target).getBoundingClientRect().top, bottom:nav.getBoundingClientRect().bottom, compact:nav.hasAttribute('data-compact') };
+      }, id);
+      assert.ok(geometry.top >= geometry.bottom + 6 && geometry.top <= geometry.bottom + 55, JSON.stringify(geometry));
     }
     await page.emulateMedia({ reducedMotion:'reduce' });
     const id = decodeURIComponent((await links.nth(1).getAttribute('href')).slice(1));
@@ -88,7 +92,7 @@ try {
     });
     await rail.screenshot({path:path.join(out,'reading-progressive-blur-both.png')});
   });
-  await check('渐变与壁纸按钮分别保持对比度，作者透明背景通过字边阴影保持可读', async () => {
+  await check('渐变与壁纸按钮分别保持对比度，作者名靠磨砂底隔离壁纸', async () => {
     await page.goto(base);
     // 无壁纸时新版使用浅色光场与深色文字；媒体场景仍要独立验证原来的白字遮罩。
     if (!await page.locator('[data-hero-media]').count()) {
@@ -103,7 +107,15 @@ try {
     assert.equal(await page.locator('.atlas-button--ghost').evaluate((el) => getComputedStyle(el).color), 'rgb(250, 249, 245)');
     const brand = await page.locator('.atlas-brand').evaluate((el) => getComputedStyle(el).backgroundColor);
     assert.equal(brand,'rgba(0, 0, 0, 0)');
-    assert.notEqual(await page.locator('.atlas-brand span').evaluate((el) => getComputedStyle(el).textShadow), 'none');
+    // 路 C 之后导航自带 78% 磨砂底，作者名不再靠字边阴影硬扛壁纸；
+    // 改为核对「底色确实够实」，这才是新的可读性来源。
+    const navAlpha = await page.locator('.atlas-nav').evaluate((el) => {
+      const value = getComputedStyle(el).backgroundColor;
+      const modern = value.match(/\/\s*([\d.]+)\s*\)/);
+      const legacy = value.match(/rgba\([^)]*,\s*([\d.]+)\s*\)/);
+      return modern ? Number(modern[1]) : legacy ? Number(legacy[1]) : 1;
+    });
+    assert.ok(navAlpha >= 0.7, `导航磨砂底应足够实以隔离壁纸（当前 alpha=${navAlpha}）`);
     const ratios = await page.evaluate(async () => {
       // Canvas 将 CSS Color 4 与 rgba 统一为像素，再分别合成在纯黑/纯白壁纸上。
       const canvas=document.createElement('canvas'); canvas.width=canvas.height=1;

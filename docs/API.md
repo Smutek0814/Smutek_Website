@@ -75,6 +75,7 @@
 | 模块 | 读 | 写 |
 | --- | --- | --- |
 | 页面内容 | GET `/api/manage/profile` | POST `/api/manage/profile` |
+| 可视化编辑 | GET `/api/manage/editor/session`：返回 `user`、`csrfToken`、当前发布版本与构建状态 | 保存沿用 `/api/manage/profile` 与各模块写接口 |
 | 网址导航 | GET `/api/manage/nav` | POST `/api/manage/nav` |
 | 友链 | GET `/api/manage/friends` | POST `/api/manage/friends/notice`、`/friends/save`、`/friends/review`、`/friends/delete` |
 | 项目 | GET `/api/manage/projects` | POST `/api/manage/projects/save`、`/projects/delete` |
@@ -90,14 +91,16 @@
 | 壁纸预览 | GET `/api/manage/wallpapers`、`/api/manage/wallpapers/:filename` | — |
 | 开站日期 | GET `/api/manage/site-meta` | POST `/api/manage/site-meta`，body `{ since }` |
 
+项目和公告新增时省略 `id` 或传空值，编辑时提交已有 `id`。记录已删除时保存会失败，请重新读取列表。网址导航保存提交 `nav.categories` 数组，每组包含 `links` 数组。完全空白的链接行会被忽略，部分填写时必须同时提供名称和网址。明确清空可传 `{ "nav": { "categories": [] } }`。
+
 `POST /api/manage/music/upload` 使用原始二进制 body，查询参数含 filename，可选 title、artist、cover。最大 30MB；服务端校验 mp3/flac/wav/m4a/ogg/aac 扩展名与基础容器/帧头，不合格时不写文件或歌单。图片最大 10MB；评论导入请求最大 16MB。
 
 ## 构建发布与备份
 
 | 方法 | 路径 | 鉴权 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/api/build` | 会话+CSRF | 触发「构建并发布」（`astro build` + 原子切换）；构建中重复调用返回 409 |
-| GET | `/api/build/status` | 会话 | 构建状态 / 日志 / 发布版本列表 |
+| POST | `/api/build` | 会话+CSRF | 等待构建及发布完成后返回本次结果，构建中重复调用返回 409。Windows 目录链接切换存在短暂空窗 |
+| GET | `/api/build/status` | 会话 | 全局构建状态、日志和发布版本列表，不能据此认定某次失败请求已成功 |
 | POST | `/api/build/rollback` | 会话+CSRF | 回滚页面、公开数据与媒体；构建占锁时拒绝操作，不覆盖编辑源文件与运行库 |
 | GET | `/api/backup/config` | 会话 | 备份仓库配置（保存值 / 生效值 / 来源） |
 | POST | `/api/backup/config` | 会话+CSRF | 保存备份仓库地址（留空回落默认来源） |

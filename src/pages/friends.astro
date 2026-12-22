@@ -1,6 +1,7 @@
 ---
 import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { editAttrs } from '../lib/edit-attrs';
 ---
 
 <BaseLayout
@@ -12,9 +13,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <p class="eyebrow">Friends</p>
     <h1>友链</h1>
     <p>志同道合的朋友们 —— 点击卡片即可前往对方站点。</p>
+    <button type="button" class="akiro-add-inline" data-akiro-record-list="friends">管理友链</button>
   </header>
 
-  <section class="friend-notice card-soft" id="friend-notice" hidden>
+  <section class="friend-notice card-soft" id="friend-notice" hidden {...editAttrs('friends.notice')}>
     <Icon name="idea" size={18} />
     <p id="friend-notice-text"></p>
   </section>
@@ -86,7 +88,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           const avatar = f.avatar
             ? `<img class="friend-card__avatar" src="${esc(f.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
             : `<span class="friend-card__avatar friend-card__avatar--fallback">${esc((f.name || '?').slice(0, 1))}</span>`;
-          return `<a class="friend-card" data-tilt data-spotlight href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">
+          return `<a class="friend-card"${f.id ? ` data-akiro-item="friends:${esc(f.id)}"` : ''} data-tilt data-spotlight href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">
             ${avatar}
             <strong class="friend-card__name">${esc(f.name)}</strong>
             <small class="friend-card__desc">${esc(f.desc || '这个人很懒，什么都没写。')}</small>

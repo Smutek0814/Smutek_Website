@@ -13,7 +13,7 @@ await runInPublicFixture(import.meta.url);
 const port=Number(process.env.PROJECT_UI_PORT||4347), base=`http://127.0.0.1:${port}`;
 await new Promise((resolve,reject)=>{const probe=net.createServer();probe.once('error',reject);probe.listen(port,'127.0.0.1',()=>probe.close(resolve));});
 const server=spawn(process.execPath,['node_modules/astro/bin/astro.mjs','dev','--host','127.0.0.1','--port',String(port),'--ignore-lock'],{stdio:'ignore',windowsHide:true,env:{...process.env,ASTRO_DEV_BACKGROUND:'1'}});
-let browser,checks=0,stars=22,offline=false;
+let browser,checks=0,stars=22,offline=false,malformed=false;
 const pass=(label)=>{checks++;console.log(`✓ ${label}`);};
 const item=(id,count)=>({id:`github:owner/${id}`,title:id,owner:'owner',description:'同步的项目介绍',href:`https://github.com/owner/${id}`,icon:'github',cover:'',stars:count,tags:['JavaScript'],detailHref:id==='StudyTrack'?'/projects/test/':'',noteHref:''});
 try {
@@ -27,6 +27,7 @@ try {
   await page.route('**/api/**',async(route)=>{
     const url=new URL(route.request().url());
     const target=url.searchParams.has('r')?decodeURIComponent(Buffer.from(url.searchParams.get('r'),'base64').toString()):url.pathname;
+    if(target==='/api/public/project-catalog'&&malformed) return route.fulfill({json:{groups:[{items:[null]}]}});
     if(target==='/api/public/project-catalog'&&!offline) return route.fulfill({json:{total:2,groups:[{id:'open-source',title:'开源项目',description:'自动同步',items:[item('StudyTrack',stars),item('New',0)]}]}});
     return route.fulfill({status:503,json:{error:'isolated'}});
   });
@@ -48,6 +49,16 @@ try {
   await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+300001;document.dispatchEvent(new Event('visibilitychange'));});
   await expect(page.locator('[data-project-stars]').first()).toHaveText('23');
   pass('缓存过期后自动更新星标，无需重新构建或刷新页面');
+  malformed=true;
+  const invalidResponse = page.waitForResponse((response) => response.url().includes('/api/') && response.status() === 200);
+  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+300001;document.dispatchEvent(new Event('visibilitychange'));});
+  await (await invalidResponse).finished();
+  await page.locator('a[href="/projects/"]').first().click();
+  await page.waitForURL(`${base}/projects/`);
+  await expect(page.locator('[data-project-stars]').first()).toHaveText('23');
+  assert.equal((await ids()).length, 2);
+  pass('畸形响应不会污染跨页缓存');
+  malformed=false;
   offline=true;
   await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+300001;document.dispatchEvent(new Event('visibilitychange'));});
   await expect(page.locator('[data-project-stars]').first()).toHaveText('23');

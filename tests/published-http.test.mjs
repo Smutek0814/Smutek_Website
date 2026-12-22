@@ -110,9 +110,9 @@ test('真实 HTTP 发布隔离、构建中写入、失败、资源保留、评�
   fs.writeFileSync(path.join(preview.sandbox, 'fixture-build.mjs'), 'process.exit(1)');
   assert.equal((await (await post('/api/build', {})).json()).ok, false);
   assert.equal((await get('/api/public/site-stats')).since, '2020-01-01');
-  fs.writeFileSync(path.join(preview.sandbox, 'fixture-build.mjs'), `import fs from 'node:fs';fs.mkdirSync('dist');fs.cpSync('public','dist',{recursive:true});fs.writeFileSync('dist/search.json','[]');`);
+  fs.writeFileSync(path.join(preview.sandbox, 'fixture-build.mjs'), `import fs from 'node:fs';fs.mkdirSync('dist');fs.cpSync('public','dist',{recursive:true});fs.writeFileSync('dist/index.html','fixture 2');fs.writeFileSync('dist/search.json','[]');`);
   const second = await (await post('/api/build', {})).json();
-  assert.equal(second.ok, true, second.log || second.message);
+  assert.equal(second.ok, true, second.log || second.message || second.error || '第二次发布失败');
   assert.equal((await get('/api/public/site-stats')).since, '2022-01-01');
   assert.equal((await get('/api/public/announcements')).items[0].title, '新公告');
   assert.deepEqual((await get('/api/public/playlist')).tracks, []);

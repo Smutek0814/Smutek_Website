@@ -81,3 +81,24 @@ test('失败更新不落盘，也不阻塞队列中的后续更新', async (t) =
   await next;
   assert.equal(store.readJSON('counter.json', {}).count, 6);
 });
+
+test('展示可回退，损坏文件和读取故障不能触发默认值回写', async (t) => {
+  const fixture = createFixture(t);
+  const store = await fixture.importModule('store.mjs');
+  const site = await fixture.importModule('site-data.mjs');
+  const projects = await fixture.importModule('projects.mjs');
+  fs.mkdirSync(store.DATA_DIR, { recursive: true });
+  const file = path.join(store.DATA_DIR, 'counter.json');
+  fs.writeFileSync(file, '{"count":');
+  assert.deepEqual(store.readJSON('counter.json', {}), {});
+  await assert.rejects(store.updateJSON('counter.json', {}, () => {}), /counter.json/);
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"count":');
+  store.writeJSON('friends.json', { items: null });
+  await assert.rejects(site.saveFriendsNotice('修改'), /friends.json/);
+  fs.writeFileSync(path.join(store.DATA_DIR, 'projects.json'), '[');
+  assert.throws(() => projects.saveProject({ title: '新增' }), /projects.json/);
+  store.writeJSON('counter.json', { count: 4 });
+  t.mock.method(fsp, 'readFile', async () => { throw Error('busy'); });
+  await assert.rejects(store.updateJSON('counter.json', {}, () => {}), /counter.json/);
+  assert.deepEqual(store.readJSON('counter.json', {}), { count: 4 });
+});

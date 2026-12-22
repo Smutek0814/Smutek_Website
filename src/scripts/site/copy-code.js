@@ -12,10 +12,12 @@ export function initCopyCode(signal) {
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
     document.body.append(textarea);
-    textarea.select();
-    const copied = document.execCommand('copy');
-    textarea.remove();
-    return copied;
+    try {
+      textarea.select();
+      return document.execCommand('copy');
+    } finally {
+      textarea.remove();
+    }
   };
 
   // 语言标签：来自 Astro 代码高亮写在 pre 上的 data-language，
@@ -55,28 +57,27 @@ export function initCopyCode(signal) {
     button.setAttribute('aria-label', '复制代码');
     pre.append(button);
 
+    let reset;
+    signal.addEventListener('abort', () => clearTimeout(reset), { once: true });
     button.addEventListener('click', async () => {
       const text = code?.innerText ?? pre.innerText.replace(button.innerText, '');
-
+      clearTimeout(reset);
+      button.disabled = true;
+      let copied = false;
       try {
-        const copied = await writeClipboard(text.trimEnd());
-
-        if (!copied) {
-          throw new Error('Copy command failed');
-        }
-
-        button.textContent = '已复制';
-        button.classList.add('is-copied');
-        window.setTimeout(() => {
-          button.textContent = '复制';
-          button.classList.remove('is-copied');
-        }, 1800);
+        copied = await writeClipboard(text.trimEnd());
       } catch {
-        button.textContent = '复制失败';
-        window.setTimeout(() => {
-          button.textContent = '复制';
-        }, 1800);
+        // 浏览器拒绝剪贴板权限时仍允许手动复制或重试。
+      } finally {
+        button.disabled = false;
       }
+      if (signal.aborted) return;
+      button.textContent = copied ? '已复制' : '复制失败';
+      button.classList.toggle('is-copied', copied);
+      reset = window.setTimeout(() => {
+        button.textContent = '复制';
+        button.classList.remove('is-copied');
+      }, 1800);
     }, { signal });
   });
 }

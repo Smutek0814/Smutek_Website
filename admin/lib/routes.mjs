@@ -11,6 +11,7 @@ import * as music from './music.mjs';
 import * as projects from './projects.mjs';
 import * as projectAI from './project-ai.mjs';
 import * as stats from './stats.mjs';
+import * as build from './build.mjs';
 import { publishedPostCount } from './published-content.mjs';
 import { readPublishedState, publishedRoot } from './published-state.mjs';
 import { ROOT } from './env.mjs';
@@ -215,6 +216,19 @@ export function publicRouter() {
 export function manageRouter({ requireApiAuth, requireCsrf }) {
   const router = express.Router();
   router.use(requireApiAuth);
+  // 可视化编辑层的轻量启动信息：登录态、CSRF、当前发布版本与构建状态。
+  router.get('/editor/session', (req, res) => {
+    const releases = build.releasesInfo();
+    const current = releases.find((item) => item.current) || null;
+    const last = build.lastBuildStatus();
+    res.set('Cache-Control', 'no-store').json({
+      user: req.session?.user || null,
+      csrfToken: req.session?.csrfToken || null,
+      release: current ? { name: current.name, label: current.label } : null,
+      building: build.isBuilding(),
+      lastBuild: last ? { status: last.status, finishedAt: last.finishedAt || null } : null,
+    });
+  });
   // 后台目录预览与公开快照分离，添加图片后可先检查，再统一构建发布。
   router.get('/wallpapers', (_req, res) => res.set('Cache-Control', 'no-store').json({ items: readWallpapers(ROOT) }));
   router.get('/wallpapers/:filename', (req, res) => {

@@ -6,8 +6,8 @@ import { readJSON, writeJSON, newId } from './store.mjs';
 const PROJECTS_FILE = 'projects.json';
 const EMPTY = { projects: [] };
 
-const load = () => {
-  const data = readJSON(PROJECTS_FILE, EMPTY);
+const load = (options) => {
+  const data = readJSON(PROJECTS_FILE, EMPTY, options);
   return { projects: Array.isArray(data.projects) ? data.projects : [] };
 };
 const save = (data) => writeJSON(PROJECTS_FILE, data);
@@ -56,10 +56,11 @@ export function getProject(idOrSlug) {
 }
 
 export function saveProject(input) {
-  const data = load();
+  const data = load({ forUpdate: true });
   const id = clean(input?.id, 40);
   const existing = id ? data.projects.find((p) => p.id === id) : null;
 
+  if (id && !existing) throw new Error('项目不存在，请刷新后重试');
   const title = clean(input?.title, 120);
   if (!title) throw new Error('项目名称不能为空');
 
@@ -94,7 +95,7 @@ export function saveProject(input) {
 }
 
 export function deleteProject(id) {
-  const data = load();
+  const data = load({ forUpdate: true });
   const next = data.projects.filter((p) => p.id !== String(id));
   if (next.length === data.projects.length) throw new Error('项目不存在');
   data.projects = next;

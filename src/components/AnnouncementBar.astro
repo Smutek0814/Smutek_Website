@@ -30,6 +30,8 @@
   const hasShown = () => shownInDocument || document.cookie.split(';').some((part) => part.trim() === `${sessionKey}=1`);
 
   const initAnnounce = () => {
+    // 可视化编辑时公告浮层会遮住正在调整的页面，直接跳过。
+    if (document.documentElement.hasAttribute('data-akiro-editing')) return;
     const bar = document.querySelector<HTMLDialogElement>('[data-announce]');
     if (!bar || bar.dataset.ready === '1' || hasShown()) return;
     bar.dataset.ready = '1';

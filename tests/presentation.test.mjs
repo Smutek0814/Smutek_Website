@@ -6,16 +6,17 @@ import { normalizePresentation } from '../src/lib/presentation.js';
 import { createFixture, PROJECT_ROOT } from './helpers/fixture.mjs';
 
 test('前台配置只接受支持的模式和数量，缺少字段保留当前值', () => {
-  const saved = normalizePresentation({ author: '新名字', defaultStyle: 'glass', wallpaperMode: 'fixed', featuredLimit: 999, heroWords: ['一', '二'], navItems: ['/notes/', 'https://evil.test'] });
+  const saved = normalizePresentation({ author: '新名字', defaultTheme: 'dark', wallpaperMode: 'fixed', featuredLimit: 999, heroWords: ['一', '二'], navItems: ['/notes/'] });
   assert.equal(saved.author, '新名字');
   assert.equal(saved.featuredLimit, 12);
-  assert.equal(saved.defaultStyle, 'glass');
+  assert.equal(saved.defaultTheme, 'dark');
   assert.equal(saved.wallpaperMode, 'fixed');
-  assert.deepEqual(saved.navItems, ['/notes/']);
-  const updated = normalizePresentation({ showWriting: false, defaultStyle: 'unknown', avatar: 'javascript:bad' }, saved);
+  assert.equal('navItems' in saved, false, '导航入口固定为 7 项，不再保存开关');
+  assert.equal('defaultStyle' in saved, false, '前台风格固定为暖白陶土');
+  const updated = normalizePresentation({ showWriting: false, defaultTheme: 'unknown', avatar: 'javascript:bad' }, saved);
   assert.equal(updated.author, '新名字');
   assert.equal(updated.showWriting, false);
-  assert.equal(updated.defaultStyle, 'glass');
+  assert.equal(updated.defaultTheme, 'dark');
   assert.equal(updated.avatar, saved.avatar);
 });
 test('后台保存配置与显式清空列表不会被默认值覆盖', async (t) => {
@@ -23,9 +24,10 @@ test('后台保存配置与显式清空列表不会被默认值覆盖', async (t
   fs.mkdirSync(path.join(fixture.root, 'src', 'lib'), { recursive: true });
   for (const file of ['media-url.js', 'presentation.js', 'appearance.js']) fs.copyFileSync(path.join(PROJECT_ROOT, 'src', 'lib', file), path.join(fixture.root, 'src', 'lib', file));
   const { getProfile, saveProfile } = await fixture.importModule('site-data.mjs');
-  const out = await saveProfile({ presentation: { writingTitle: '我的新标题', showProjects: false, defaultStyle: 'glass' }, hero: { socials: [] }, footer: { links: [] } });
+  const out = await saveProfile({ presentation: { writingTitle: '我的新标题', showProjects: false, defaultTheme: 'dark' }, hero: { socials: [] }, footer: { links: [] } });
   assert.equal(out.presentation.writingTitle, '我的新标题');
   assert.equal(out.presentation.showProjects, false);
+  assert.equal(out.presentation.defaultTheme, 'dark');
   assert.deepEqual(out.hero.socials, []);
   assert.deepEqual(out.footer.links, []);
   await saveProfile({ hero: { bio: '其他修改' } });

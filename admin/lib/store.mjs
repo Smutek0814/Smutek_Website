@@ -20,15 +20,32 @@ export const DATA_DIR = process.env.BLOG_DATA_DIR
   : path.join(ROOT, 'data');
 export const MUSIC_FILES_DIR = path.join(DATA_DIR, 'music-files');
 
-// 读取 JSON 数据文件；文件不存在或损坏时返回 fallback 的深拷贝，
-// 保证任何模块都不会因为数据文件缺失而崩溃。
-export function readJSON(name, fallback) {
+// 展示允许降级；读改写只有在文件确实不存在时才能从默认值开始。
+function parseStoredJSON(text, fallback, forUpdate) {
+  const value = JSON.parse(text);
+  if (forUpdate && fallback && typeof fallback === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value) !== Array.isArray(fallback)) {
+      throw Error('数据类型不匹配');
+    }
+    for (const [key, field] of Object.entries(fallback)) {
+      if (Array.isArray(field) && key in value && !Array.isArray(value[key])) throw Error('列表格式错误');
+    }
+  }
+  return value;
+}
+
+function recoverRead(name, fallback, forUpdate, error) {
+  if (forUpdate && error.code !== 'ENOENT') {
+    throw new Error(`无法读取 ${name}，为保留原数据已停止写入。`, { cause: error });
+  }
+  return structuredClone(fallback);
+}
+
+export function readJSON(name, fallback, { forUpdate = false } = {}) {
   try {
-    const file = path.join(DATA_DIR, name);
-    if (!fs.existsSync(file)) return structuredClone(fallback);
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return structuredClone(fallback);
+    return parseStoredJSON(fs.readFileSync(path.join(DATA_DIR, name), 'utf8'), fallback, forUpdate);
+  } catch (error) {
+    return recoverRead(name, fallback, forUpdate, error);
   }
 }
 
@@ -38,12 +55,12 @@ export function writeJSON(name, value) {
 }
 
 // —— 异步读写 + 文件级互斥 ——
-export async function readJSONAsync(name, fallback) {
+export async function readJSONAsync(name, fallback, { forUpdate = false } = {}) {
   try {
     const file = path.join(DATA_DIR, name);
-    return JSON.parse(await fsp.readFile(file, 'utf8'));
-  } catch {
-    return structuredClone(fallback);
+    return parseStoredJSON(await fsp.readFile(file, 'utf8'), fallback, forUpdate);
+  } catch (error) {
+    return recoverRead(name, fallback, forUpdate, error);
   }
 }
 
@@ -59,7 +76,11 @@ const fileLocks = new Map();
 export function withFileLock(name, task) {
   const prev = fileLocks.get(name) || Promise.resolve();
   const run = prev.then(task, task);
-  fileLocks.set(name, run.then(() => {}, () => {}));
+  const release = () => {
+    if (fileLocks.get(name) === tail) fileLocks.delete(name);
+  };
+  const tail = run.then(release, release);
+  fileLocks.set(name, tail);
   return run;
 }
 
@@ -67,7 +88,7 @@ export function withFileLock(name, task) {
 // 返回值透传给调用方。这是评论/统计/友链等公开写接口的唯一入口。
 export function updateJSON(name, fallback, mutate) {
   return withFileLock(name, async () => {
-    const data = await readJSONAsync(name, fallback);
+    const data = await readJSONAsync(name, fallback, { forUpdate: true });
     const result = await mutate(data);
     await writeJSONAsync(name, data);
     return result === undefined ? data : result;

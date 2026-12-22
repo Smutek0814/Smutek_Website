@@ -22,7 +22,7 @@
   },
   "presentation": {
     "description": "",
-    "avatar": "/covers/default-cover.svg",
+    "avatar": "/covers/fallback.svg",
     "wallpaperMode": "gradient",
     "author": "",
     "siteName": "博客"

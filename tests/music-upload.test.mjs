@@ -48,3 +48,23 @@ test('支持的音频格式校验真实容器/帧头，拒绝只有标签的 MP3
   }
   assert.throws(() => validateAudio(Buffer.from('ID3\x04\x00\x00\x00\x00\x00\x00'), 'tag-only.mp3'), /音频/);
 });
+
+test('同毫秒同名上传不覆盖，登记失败仅清理本次新建文件', async (t) => {
+  const fixture = createFixture(t);
+  const music = await fixture.importModule('music.mjs');
+  const dir = path.join(fixture.root, 'data/music-files');
+  const upload = (sample) => {
+    const buffer = wav();
+    buffer[44] = sample;
+    return music.addLocalTrack({ originalName: 'track.wav', buffer });
+  };
+  t.mock.method(Date, 'now', () => 123456);
+  const first = upload(1);
+  const second = upload(2);
+  assert.notEqual(first.fileName, second.fileName);
+  t.mock.method(fs, 'renameSync', () => { throw Error('登记失败'); });
+  assert.throws(() => upload(3), /登记失败/);
+  assert.throws(() => upload(1), /登记失败/);
+  assert.equal(fs.readFileSync(path.join(dir, first.fileName))[44], 1);
+  assert.equal(fs.readdirSync(dir).length, 2);
+});

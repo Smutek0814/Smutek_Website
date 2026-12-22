@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import { site } from '../lib/posts';
 import { getFooter, getPresentation } from '../lib/site-content';
+import { editAttrs } from '../lib/edit-attrs';
 
 const footer = getFooter();
 const year = new Date().getFullYear();
@@ -18,7 +19,7 @@ const showSiteUrl = Boolean(site.url) && !/example\.(com|org|net)|localhost/i.te
 
 <footer class="site-footer">
   <span class="atlas-footer-peeker" data-footer-peeker aria-hidden="true">✳</span>
-  <p class="atlas-footer-quote">{getPresentation().footerQuote}</p>
+  <p class="atlas-footer-quote" {...editAttrs('presentation.footerQuote')}>{getPresentation().footerQuote}</p>
   <div class="site-footer__inner">
     <div class="site-footer__id">
       <img
@@ -27,14 +28,15 @@ const showSiteUrl = Boolean(site.url) && !/example\.(com|org|net)|localhost/i.te
         class="site-footer__avatar"
         width="40"
         height="40"
+        {...editAttrs('presentation.avatar', 'media')}
       />
       <div class="site-footer__id-text">
-        <strong>{site.author}</strong>
-        <span>{footer.tagline}</span>
+        <strong {...editAttrs('presentation.author')}>{site.author}</strong>
+        <span {...editAttrs('footer.tagline')}>{footer.tagline}</span>
       </div>
     </div>
 
-    <nav class="site-footer__links" aria-label="页脚链接">
+    <nav class="site-footer__links" aria-label="页脚链接" {...editAttrs('footer.links')}>
       {footer.links.map((item, index) => {
         // 分隔线沿用「外部链接 | 社群」的分组语义：插在第一条无链接（纯文字）项前
         const showSep = !item.href && index > 0 && footer.links.slice(0, index).some((l) => l.href);
@@ -63,7 +65,7 @@ const showSiteUrl = Boolean(site.url) && !/example\.(com|org|net)|localhost/i.te
   </div>
 
   <div class="site-footer__bar">
-    <span>{copyright}</span>
+    <span {...editAttrs('footer.copyright')}>{copyright}</span>
     <span aria-hidden="true">·</span>
     {showSiteUrl && (
       <>
@@ -72,6 +74,6 @@ const showSiteUrl = Boolean(site.url) && !/example\.(com|org|net)|localhost/i.te
       </>
     )}
     {/* 归属文字在后台保存时已做白名单净化，此处按含链接的富文本渲染 */}
-    <span set:html={footer.attribution} />
+    <span {...editAttrs('footer.attribution')} set:html={footer.attribution} />
   </div>
 </footer>

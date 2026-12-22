@@ -163,7 +163,7 @@ export function startPreview({ port = 4413, quiet = false } = {}) {
       parent = path.resolve(os.tmpdir());
     if (path.dirname(target) !== parent || !path.basename(target).startsWith('blog-pearl-preview-')) return;
     // Unlink junctions first so recursive cleanup never traverses the real workspace.
-    for (const relative of ['node_modules', 'public/fonts']) {
+    for (const relative of ['node_modules', 'public/fonts', 'current']) {
       const link = path.join(target, relative);
       if (fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(link);
     }

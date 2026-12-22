@@ -38,14 +38,6 @@ async function check(label, fn) {
   try { await fn(); checks++; console.log(`✓ ${label}`); }
   catch (error) { failures.push(label); console.log(`✗ ${label}: ${error.stack || error.message}`); }
 }
-async function appearance(page, style) {
-  await page.locator('[data-style-toggle]').click();
-  await page.locator('#style-console').waitFor({ state: 'visible' });
-  await page.locator('button[data-style-mode="manual"]').click();
-  await page.locator(`[data-style-choice="${style}"]`).click();
-  await page.keyboard.press('Escape');
-  await page.locator('#style-console').waitFor({ state: 'hidden' });
-}
 async function theme(page, value) {
   if (await page.locator('html').getAttribute('data-theme') !== value) {
     await page.locator('[data-theme-toggle]').click();
@@ -113,14 +105,14 @@ try {
     assert.equal(evidence.documentNavigations, 0, 'Hover initiated a top-frame navigation');
     assert.equal(evidence.sourceCacheWritten, false, 'Rendering about rewrote a watched source file');
   });
-  await check('System pointer and appearance dialog work without custom cursor', async () => {
+  await check('System pointer works and public appearance is fixed to the default theme', async () => {
     await page.goto(base);
     assert.equal(await page.locator('#smooth-cursor,[data-cursor-setting],#cursor-tab').count(), 0);
     assert.notEqual(await page.locator('body').evaluate((el) => getComputedStyle(el).cursor), 'none');
-    await page.locator('[data-style-toggle]').click();
-    await page.locator('#style-console').waitFor({ state: 'visible' });
-    await page.locator('[data-style-choice="glass"]').click();
-    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'original');
+    assert.equal(await page.locator('[data-style-toggle], #style-console, [data-menu-toggle], #site-menu').count(), 0,
+      '前台不再提供风格控制台与探索菜单');
     await page.goto(base + '/friends/');
     assert.equal(await page.locator('.friend-form input').first().evaluate((el) => getComputedStyle(el).cursor), 'text');
     await page.goto(base);
@@ -133,40 +125,24 @@ try {
       icon: document.querySelector('link[rel="icon"]').href }));
     assert.equal(urls.avatar, urls.icon);
   });
-  await check('Glass cards use a translucent background and actual backdrop filtering', async () => {
-    await appearance(page, 'glass');
-    const card = page.locator('.atlas-writing-card').first();
-    await card.scrollIntoViewIfNeeded();
-    const styles = await card.evaluate((el) => ({ background: getComputedStyle(el).backgroundColor,
-      backdrop: getComputedStyle(el).backdropFilter }));
-    assert.notEqual(styles.backdrop, 'none');
-    const alpha = styles.background.match(/\/\s*([\d.]+)\s*\)$/)
-      || styles.background.match(/rgba\([^)]*,\s*([\d.]+)\)$/);
-    assert.ok(alpha && Number(alpha[1]) < .95, `Glass background must be translucent: ${styles.background}`);
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: path.join(out, 'polish-glass.png') });
+  await check('Body and navigation use the editorial body font stack', async () => {
+    const fonts = await page.evaluate(() => ({
+      body: getComputedStyle(document.body).fontFamily,
+      nav: getComputedStyle(document.querySelector('.atlas-nav')).fontFamily,
+      root: getComputedStyle(document.documentElement).getPropertyValue('--font-body'),
+    }));
+    assert.match(fonts.root, /PingFang SC|Microsoft YaHei/, '正文变量应指向系统中文字体栈');
+    assert.match(fonts.body, /PingFang SC|Microsoft YaHei/);
+    assert.match(fonts.nav, /PingFang SC|Microsoft YaHei/);
   });
-  await check('Smiley Sans is downloaded and applies to public navigation and body', async () => {
-    const fonts = await page.evaluate(async () => {
-      const loaded = await document.fonts.load('16px "Smiley Sans"', '你好 Akiro');
-      return { loaded: loaded.some((font) => font.status === 'loaded'),
-        check: document.fonts.check('16px "Smiley Sans"', '你好 Akiro'),
-        body: getComputedStyle(document.body).fontFamily,
-        nav: getComputedStyle(document.querySelector('.atlas-nav')).fontFamily };
-    });
-    assert.equal(fonts.loaded, true, 'Smiley Sans face did not load');
-    assert.equal(fonts.check, true);
-    assert.match(fonts.body, /^['"]?Smiley Sans/);
-    assert.match(fonts.nav, /^['"]?Smiley Sans/);
-  });
-  await check('Article heading and friend form use Smiley Sans', async () => {
+  await check('Article heading uses the display serif and friend form uses the body font', async () => {
     await page.goto(base);
     const article = await page.locator('a[href^="/posts/"]').first().getAttribute('href');
     assert.ok(article, 'A real published article is required');
     await page.goto(`${base}${article}`);
-    assert.match(await page.locator('.article__header h1').evaluate((el) => getComputedStyle(el).fontFamily), /^['"]?Smiley Sans/);
+    assert.match(await page.locator('.article__header h1').evaluate((el) => getComputedStyle(el).fontFamily), /Georgia|Noto Serif SC|Songti SC/);
     await page.goto(`${base}/friends/`);
-    assert.match(await page.locator('.friend-form input').first().evaluate((el) => getComputedStyle(el).fontFamily), /^['"]?Smiley Sans/);
+    assert.match(await page.locator('.friend-form input').first().evaluate((el) => getComputedStyle(el).fontFamily), /PingFang SC|Microsoft YaHei/);
   });
   await check('Comment textarea and submit follow the active theme', async () => {
     await page.goto(`${base}/about/`);
@@ -187,45 +163,24 @@ try {
         buttonBackground: getComputedStyle(send).backgroundColor };
     });
     assert.equal(styles.color, styles.expectedText);
-    assert.match(styles.font, /^['"]?Smiley Sans/);
-    assert.match(styles.sendFont, /^['"]?Smiley Sans/);
+    assert.match(styles.font, /PingFang SC|Microsoft YaHei/);
+    assert.match(styles.sendFont, /PingFang SC|Microsoft YaHei/);
     assert.notEqual(styles.buttonColor, styles.buttonBackground, 'Submit label must contrast with its background');
-    for (const style of ['life', 'swiss', 'minimalist', 'glass', 'brutalist']) {
-      await appearance(page, style);
-      const backgrounds = [];
-      for (const mode of ['light', 'dark']) {
-        await theme(page, mode);
-        const sample = await page.locator('.ac-form textarea').evaluate((el) => ({
-          background: getComputedStyle(el).backgroundColor, font: getComputedStyle(el).fontFamily,
-          fits: el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1 }));
-        assert.match(sample.font, /^['"]?Smiley Sans/);
-        assert.equal(sample.fits, true, `${style}/${mode} comment textarea must fit the viewport`);
-        backgrounds.push(sample.background);
-      }
-      assert.notEqual(backgrounds[0], backgrounds[1], `${style} comment surface must respond to light/dark`);
+    const backgrounds = [];
+    for (const mode of ['light', 'dark']) {
+      await theme(page, mode);
+      const sample = await page.locator('.ac-form textarea').evaluate((el) => ({
+        background: getComputedStyle(el).backgroundColor, font: getComputedStyle(el).fontFamily,
+        fits: el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1 }));
+      assert.match(sample.font, /PingFang SC|Microsoft YaHei/);
+      assert.equal(sample.fits, true, `${mode} comment textarea must fit the viewport`);
+      backgrounds.push(sample.background);
     }
-    await appearance(page, 'life');
+    assert.notEqual(backgrounds[0], backgrounds[1], 'Comment surface must respond to light/dark');
     await theme(page, 'light');
     await page.screenshot({ path: path.join(out, 'polish-comments.png') });
   });
-  await check('Restore site defaults clears visitor overrides and reapplies site appearance', async () => {
-    await page.locator('[data-style-toggle]').click();
-    await page.locator('[data-style-reset]').click();
-    const value = await page.evaluate(() => ({
-      style: document.documentElement.dataset.style,
-      expected: document.documentElement.dataset.defaultStyle,
-      theme: document.documentElement.dataset.themeMode,
-      expectedTheme: document.documentElement.dataset.defaultTheme,
-      appearanceSaved: localStorage.getItem('akiro-appearance'),
-      themeSaved: localStorage.getItem('blog-theme'),
-    }));
-    assert.equal(value.style, value.expected);
-    assert.equal(value.theme, value.expectedTheme);
-    assert.equal(value.appearanceSaved, null);
-    assert.equal(value.themeSaved, null);
-    await page.keyboard.press('Escape');
-  });
-  await check('Announcement floats without shifting the hero, avoids the player and remembers dismissal', async () => {
+  await check('Announcement floats without shifting the hero, remembers dismissal and leaves the player usable', async () => {
     // 独立浏览器上下文绕过上面故意关闭 API 的场景，所有接口仍由本地夹具响应。
     const announcements = await browser.newContext({ viewport: { width: 1440, height: 960 } });
     try {
@@ -256,18 +211,18 @@ try {
       assert.equal(hero.before, hero.after);
       await news.waitForTimeout(350);
       await news.screenshot({ path: path.join(out, 'announcement-desktop.png') });
-      await news.locator('[data-music-toggle]').click();
-      const bounds = await news.locator('[data-announce]').boundingBox();
-      const panel = await news.locator('[data-music-panel]').boundingBox();
-      assert.ok(bounds.x + bounds.width <= panel.x, '公告应避让已展开的播放器');
-      await news.locator('[data-music-close]').click();
       await news.setViewportSize({ width: 390, height: 844 });
       await news.waitForTimeout(400);
       const mobileBounds = await news.locator('[data-announce]').boundingBox();
       assert.ok(mobileBounds.x >= 0 && mobileBounds.x + mobileBounds.width <= 390);
       await news.screenshot({ path: path.join(out, 'announcement-mobile.png') });
+      // 公告是全屏模态；关闭后才应恢复对页面控件（含播放器）的操作。
       await news.locator('[data-announce-close]').click();
       await news.locator('[data-announce]').waitFor({ state: 'hidden' });
+      await news.setViewportSize({ width: 1440, height: 960 });
+      await news.locator('[data-music-toggle]').click();
+      await news.locator('[data-music-panel]').waitFor({ state: 'visible' });
+      await news.locator('[data-music-close]').click();
       await news.reload();
       await news.waitForTimeout(500);
       assert.equal(await news.locator('[data-announce]').isVisible(), false);

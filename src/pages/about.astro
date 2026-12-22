@@ -2,6 +2,7 @@
 import Icon from '../components/Icon.astro';
 import ProgressiveBlur from '../components/ProgressiveBlur.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { editAttrs } from '../lib/edit-attrs';
 import { sortPosts, site } from '../lib/posts';
 import { getPublishedPosts } from '../lib/posts';
 
@@ -28,8 +29,8 @@ const about = getAbout();
       <p class="eyebrow" data-animate>A LITTLE ABOUT ME</p>
       <h2 data-animate>与代码对话，<br />把日子写成故事。</h2>
       <ProgressiveBlur><div class="about-collage__cards">
-        <div class="about-collage__note" tabindex="0" data-tilt data-animate><span>HELLO, WORLD</span><strong>{site.author}</strong><p>保持好奇，认真生活。</p><Icon name="arrow-up-right" size={28} /></div>
-        <figure class="about-collage__portrait" tabindex="0" data-tilt data-animate><img src={site.avatar} width="240" height="240" alt={`${site.author} 的头像`} /><figcaption>{site.author} · nice to meet you</figcaption></figure>
+        <div class="about-collage__note" tabindex="0" data-tilt data-animate><span>HELLO, WORLD</span><strong {...editAttrs('presentation.author')}>{site.author}</strong><p>保持好奇，认真生活。</p><Icon name="arrow-up-right" size={28} /></div>
+        <figure class="about-collage__portrait" tabindex="0" data-tilt data-animate><img src={site.avatar} width="240" height="240" alt={`${site.author} 的头像`} {...editAttrs('presentation.avatar', 'media')} /><figcaption>{site.author} · nice to meet you</figcaption></figure>
         <div class="about-collage__note about-collage__note--index" data-tilt data-animate><span>PERSONAL ARCHIVE</span><strong>{postCount}<small>篇记录</small></strong><p>从 {firstYear} 开始，<br />收集灵感，也留下足迹。</p><a href="/archive/">翻翻我的笔记 <Icon name="arrow-right" size={16} /></a></div>
       </div></ProgressiveBlur>
     </section>
@@ -40,20 +41,21 @@ const about = getAbout();
         class="about__avatar"
         width="72"
         height="72"
+        {...editAttrs('presentation.avatar', 'media')}
       />
       <p class="eyebrow">About</p>
-      <h1 class="about__lead" set:html={about.lead} />
+      <h1 class="about__lead" set:html={about.lead} {...editAttrs('about.lead')} />
       {about.subs.map((line) => (
-        <p class="about__sub" set:html={line} />
+        <p class="about__sub" set:html={line} {...editAttrs('about.subs')} />
       ))}
 
       <div class="about__facts" aria-label="站点速览">
         <span class="about__fact">{postCount} 篇文章</span>
         <span class="about__fact">写于 {firstYear} 至今</span>
         {about.facts.map((fact) => (
-          <span class="about__fact">{fact}</span>
+          <span class="about__fact" {...editAttrs('about.facts')}>{fact}</span>
         ))}
-        <span class="about__social" aria-label="找到我">
+        <span class="about__social" aria-label="找到我" {...editAttrs('about.socials')}>
           {about.socials.map((s) => (
             <a
               class="icon-button"

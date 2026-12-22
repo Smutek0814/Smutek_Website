@@ -44,7 +44,7 @@ try {
   await page.locator('[data-presentation-key="writingTitle"]').fill('后台写入的首页标题');
   await page.locator('[data-presentation-key="showProjects"]').uncheck();
   await page.locator('[data-content-tab="site"]').click();
-  await page.locator('[data-presentation-key="defaultStyle"]').selectOption('glass', { force: true });
+  await page.locator('[data-presentation-key="defaultTheme"]').selectOption('dark', { force: true });
   await page.locator('[data-presentation-key="wallpaperMode"]').selectOption('fixed', { force: true });
   await page.locator('#profile-save').click();
   await page.waitForFunction(() => document.querySelector('#profile-save').textContent === '已保存');
@@ -52,7 +52,7 @@ try {
   assert.equal(stored.presentation.author, '回归作者');
   assert.equal(stored.presentation.writingTitle, '后台写入的首页标题');
   assert.equal(stored.presentation.showProjects, false);
-  assert.equal(stored.presentation.defaultStyle, 'glass');
+  assert.equal(stored.presentation.defaultTheme, 'dark');
   assert.equal(stored.presentation.wallpaperMode, 'fixed');
   assert.match(await page.locator('#studio-save-state').innerText(), /已保存/);
   console.log('✓ 后台真实保存配置、开关与背景模式，文案预览和保存状态正确');

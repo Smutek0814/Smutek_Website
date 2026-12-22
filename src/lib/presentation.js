@@ -1,5 +1,4 @@
 import { normalizeMediaUrl } from './media-url.js';
-import { PALETTES } from './appearance.js';
 
 // 一份配置契约同时用于后台表单、写入校验与前台构建；新增页面字段必须从这里定义，
 // 防止后台显示“已保存”但前台仍读取另一套写死的值。
@@ -39,15 +38,10 @@ export const PRESENTATION_FIELDS = [
   ['showStats', '显示网站统计', 'home', true, 'boolean'],
   ['showProjects', '显示项目区', 'home', true, 'boolean'],
   ['showQuote', '显示首页结语', 'home', true, 'boolean'],
-  ['defaultStyle', '新访客默认风格', 'appearance', 'life', ['life', 'swiss', 'minimalist', 'glass', 'brutalist']],
-  ['defaultMode', '新访客风格切换方式', 'appearance', 'manual', ['manual', 'time', 'scroll']],
   ['defaultTheme', '新访客明暗主题', 'appearance', 'auto', ['auto', 'light', 'dark']],
-  ['defaultPalette', '新访客默认配色', 'appearance', 'original', PALETTES.map((p) => p.id)],
   ['wallpaperMode', '首页背景来源', 'appearance', 'random', ['random', 'fixed', 'gradient']],
 ];
-export const PUBLIC_NAV_ROUTES = ['/', '/archive/', '/projects/', '/notes/', '/nav/', '/friends/', '/about/'];
 export const DEFAULT_PRESENTATION = Object.fromEntries(PRESENTATION_FIELDS.map(([key, , , value]) => [key, value]));
-DEFAULT_PRESENTATION.navItems = ['/', '/archive/', '/projects/', '/notes/', '/about/'];
 
 /** @returns {Record<string, any>} */
 export function normalizePresentation(input = {}, current = DEFAULT_PRESENTATION) {
@@ -62,7 +56,5 @@ export function normalizePresentation(input = {}, current = DEFAULT_PRESENTATION
     else if (type === 'media') out[key] = normalizeMediaUrl(value) || base[key];
     else out[key] = String(value).trim().slice(0, key.endsWith('Body') || key === 'description' ? 600 : 200);
   }
-  // 空导航列表是有意隐藏顶部链接，不能与没有设置混为一谈。
-  out.navItems = [...new Set((Array.isArray(input?.navItems) ? input.navItems : base.navItems).filter((href) => PUBLIC_NAV_ROUTES.includes(href)))];
   return out;
 }

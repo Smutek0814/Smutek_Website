@@ -354,6 +354,7 @@ function showUserMenu(trigger) {
   showPopover(trigger, [
     { label: '外观设置', run: showAppearance },
     { label: '搜索与快捷操作', run: showCommands },
+    { label: '可视化编辑', run: () => window.open('/?edit=1', '_blank', 'noopener') },
     { label: '查看网站', run: () => window.open('/', '_blank', 'noopener') },
     {
       label: '退出登录',
@@ -827,7 +828,7 @@ export function initInterface() {
   const app = document.querySelector('.app');
   const toggle = document.getElementById('rail-toggle');
   toggle?.addEventListener('click', () => {
-    if (matchMedia('(max-width:820px)').matches) {
+    if (matchMedia('(max-width:900px)').matches) {
       const open = app.classList.toggle('is-mobile-open');
       toggle.setAttribute('aria-expanded', String(open));
       let scrim = document.querySelector('.pearl-rail-scrim');
@@ -847,7 +848,7 @@ export function initInterface() {
   });
   window.addEventListener('resize', () => {
     syncNavigation();
-    if (innerWidth > 820) {
+    if (innerWidth > 900) {
       app?.classList.remove('is-mobile-open');
       document.querySelector('.pearl-rail-scrim')?.remove();
     }

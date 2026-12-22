@@ -9,22 +9,22 @@ export function enhanceStudio(root, signal) {
     state.textContent = text;
     state.className = `studio-save-state ${kind}`;
   };
-  setState('准备就绪');
+  setState('已就绪');
   const dirty = (event) => {
     if (!root.querySelector('#profile-save') || !event.target.matches('input,textarea,select')) return;
     clearTimeout(savedTimer);
     root.dataset.profileDirty = 'true';
-    setState('有未保存修改', 'is-dirty');
+    setState('未保存', 'is-dirty');
   };
   root.addEventListener('input', dirty, { signal });
   root.addEventListener('change', dirty, { signal });
   document.addEventListener('blog:saved', () => {
     root.dataset.profileDirty = 'false';
-    setState('已保存到后台', 'is-saved');
+    setState('已保存', 'is-saved');
     root.classList.remove('studio-saved');
     requestAnimationFrame(() => { if (!signal.aborted) root.classList.add('studio-saved'); });
     clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => { if (!signal.aborted) setState('准备就绪'); }, 4500);
+    savedTimer = setTimeout(() => { if (!signal.aborted) setState('已就绪'); }, 4500);
   }, { signal });
   const revealed = new WeakSet();
   const revealRows = (rows) => {

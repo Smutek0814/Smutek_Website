@@ -1,11 +1,14 @@
 ---
 import Icon from './Icon.astro';
 import starFillIcon from '@phosphor-icons/core/assets/fill/star-fill.svg?raw';
+import { itemAttrs } from '../lib/edit-attrs';
 interface Props { item: { id:string; title:string; owner:string; href:string; description:string; icon:string; cover:string; stars:number|null; tags:string[]; detailHref:string; noteHref:string; }; }
 const { item } = Astro.props;
 const external=item.href.startsWith('http');
+// 只有后台维护的项目才有详情页；GitHub 目录项没有可编辑记录。
+const editSlug = item.detailHref?.match(/^\/projects\/([^/]+)\/?$/)?.[1] || '';
 ---
-<article class="proj" data-project-id={item.id} data-animate data-tilt data-spotlight>
+<article class="proj" data-project-id={item.id} data-animate data-tilt data-spotlight {...(editSlug ? itemAttrs('projects', editSlug) : {})}>
   <span class="proj__icon"><span data-project-icon hidden={!!item.cover}><Icon name={item.icon} size={18}/></span><img data-project-cover src={item.cover||undefined} hidden={!item.cover} alt="" loading="lazy" referrerpolicy="no-referrer" /></span>
   <div class="proj__body">
     <span class="proj__owner"><span data-project-owner>{item.owner}</span><span class="proj__stars" data-project-stars-wrap hidden={item.stars===null}><span class="proj__stars-icon" aria-hidden="true" set:html={starFillIcon}></span><span data-project-stars>{item.stars??''}</span></span></span>

@@ -1,3 +1,6 @@
+// 已停用（路 C）：导航改成齐顶磨砂栏后不再初始化液态玻璃材质，本模块目前没有调用方。
+// 保留文件是为材质回收——Nav.astro 里的折射滤镜定义仍在，之后可改指探索弹窗 /
+// 身份胶囊 / 右下浮控。见 docs/NAV-ADMIN-REDESIGN.md。
 import { glassSpring } from '../../lib/liquid-glass.js';
 import { applyGlassTexture } from './glass-textures.js';
 import { initGlassButtons } from './glass-buttons.js';

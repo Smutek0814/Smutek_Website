@@ -11,10 +11,8 @@ body { background-color:var(--bg); background-image:var(--palette-wash,none); }
 ::selection { color:var(--text); background:color-mix(in srgb,var(--brand) 22%,var(--bg)); }
 :is(button,a,input,select,textarea):focus-visible { outline:2px solid var(--brand); outline-offset:4px; }
 :is(.atlas-button,.atlas-icon,.atlas-text-link,.atlas-nav__links a) { transition:background .2s,color .2s,box-shadow .2s; }
-.atlas-nav { box-shadow:0 5px 30px -18px color-mix(in srgb,var(--text) 25%,transparent); }
-.atlas-nav__links a { font-size:14px; }
+/* 路 C 后导航是齐顶磨砂栏：不再给导航加浮动投影，字号交给 atlas.css 的 15px 与断点。 */
 .atlas-brand small { font-size:10px; letter-spacing:.13em; }
-.atlas-menu-toggle { white-space:nowrap; flex-shrink:0; }
 .atlas-section { padding-block:clamp(60px,7.5vw,112px); }
 .atlas-section-intro__index { font-size:12px; letter-spacing:.15em; margin-bottom:28px; color:var(--text-muted); }
 .atlas-section-intro h2 { font-size:clamp(32px,3.7vw,52px); line-height:1.35; letter-spacing:-.035em; }
@@ -69,25 +67,15 @@ html[data-theme='dark'] .atlas-hero:not(:has([data-hero-media])) .atlas-hero__ba
 .article__body { font-size:17px; line-height:1.9; overflow-wrap:anywhere; }
 .article__main .post-content { font-family:var(--font-body); font-size:17px; line-height:1.9; }
 .article__main .post-content> :is(p,ul,ol,blockquote) { max-width:var(--editorial-measure); }
-.article__body :is(h2,h3,h4) { line-height:1.45; scroll-margin-top:110px; }
+.article__body :is(h2,h3,h4) { line-height:1.45; scroll-margin-top:84px; }
 .article__body p { margin-block:1.35em; }
 .article__body :is(pre,table) { max-width:100%; overflow:auto; }
 .article__aside .toc { font-size:13px; line-height:1.8; }
-dialog.atlas-console { width:min(620px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); overflow:auto; padding:clamp(22px,4vw,36px); overscroll-behavior:contain; }
-.atlas-console__description { font-size:14px; line-height:1.8; }
-.atlas-console .atlas-style-grid { gap:8px; }
-.atlas-console .atlas-style-grid button { min-width:0; padding:10px 6px; }
-.atlas-console :is(.atlas-style-grid small,.atlas-console__hint,.atlas-style-reset,.atlas-mode button) { font-size:12px; }
-.atlas-style-toggle,.atlas-icon { min-width:44px; min-height:44px; }
-/* 平板宽度也使用探索菜单，避免桌面快捷链接挤压工具栏。 */
-@media(min-width:768px) and (max-width:1023px) { .atlas-nav__links { display:none; } }
+.atlas-icon { min-width:44px; min-height:44px; }
+/* 手机导航保留图标入口，只收掉品牌文字，把宽度让给 7 个页面按钮。 */
 @media(max-width:767px) {
   .atlas-section { padding-block:48px; }
-  .atlas-brand { min-width:0; flex:1; }
-  .atlas-brand>span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .atlas-brand small { max-width:110px; overflow:hidden; text-overflow:ellipsis; letter-spacing:.08em; }
   .atlas-nav__tools { flex-shrink:0; }
-  .atlas-menu-toggle { white-space:nowrap; flex-shrink:0; min-height:44px; }
   .atlas-section__split { gap:28px; }
   .atlas-section-intro p { max-width:42ch; font-size:15px; }
   .atlas-hero__inner { padding-block:160px 190px; justify-content:flex-start; }
@@ -106,6 +94,5 @@ dialog.atlas-console { width:min(620px,calc(100vw - 32px)); max-height:calc(100d
   .article__body { font-size:16px; }
   .article__main .post-content { font-size:16px; }
   .site-footer__bar { font-size:12px; }
-  .atlas-console .atlas-style-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media(prefers-reduced-motion:reduce) { :is(.atlas-button,.atlas-icon,.atlas-text-link,.atlas-nav__links a) { transition:none; } }

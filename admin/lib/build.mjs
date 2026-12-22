@@ -97,45 +97,48 @@ function writeContentManifest() {
   }
 }
 
+// 后台写入口、状态查询与真正取锁共用判定。查询不删除磁盘文件。
+function lockState() {
+  const stat = fs.lstatSync(LOCK_DIR, { throwIfNoEntry: false });
+  if (!stat) return 'free';
+  if (!stat.isDirectory() || Date.now() - stat.mtimeMs <= 15 * 60 * 1000) return 'busy';
+  try {
+    const pid = Number(fs.readFileSync(path.join(LOCK_DIR, 'pid'), 'utf8'));
+    if (Number.isSafeInteger(pid) && pid > 0) {
+      process.kill(pid, 0);
+      return 'busy';
+    }
+  } catch (error) {
+    if (!['ENOENT', 'ESRCH'].includes(error.code)) return 'busy';
+  }
+  return 'stale';
+}
+
 function acquireLock() {
+  // 仅尝试一次过期恢复。清理失败直接报告文件系统错误，避免递归重试。
+  if (lockState() === 'stale') fs.rmSync(LOCK_DIR, { recursive: true, force: true });
   try {
     fs.mkdirSync(LOCK_DIR);
-    try {
-      fs.writeFileSync(path.join(LOCK_DIR, 'pid'), String(process.pid));
-    } catch {
-      /* 忽略 */
-    }
-    return true;
-  } catch (e) {
-    if (e.code === 'EEXIST') {
-      let age = 0;
-      try {
-        age = Date.now() - fs.statSync(LOCK_DIR).mtimeMs;
-      } catch {
-        /* 忽略 */
-      }
-      // 大型媒体复制和构建可能超过十五分钟。只有确认锁所属进程已退出，
-      // 才允许清理过期锁，不能删除仍在使用的构建副本。
-      let ownerAlive = false;
-      try {
-        const pid = Number(fs.readFileSync(path.join(LOCK_DIR, 'pid'), 'utf8'));
-        if (Number.isSafeInteger(pid) && pid > 0) {
-          try { process.kill(pid, 0); ownerAlive = true; }
-          catch (err) { ownerAlive = err.code !== 'ESRCH'; }
-        }
-      } catch { /* 无属主信息的旧锁按原有超时规则恢复 */ }
-      if (age > 15 * 60 * 1000 && !ownerAlive) {
-        rmrf(LOCK_DIR);
-        return acquireLock();
-      }
-      throw new Error('已有构建正在进行中，请稍候再试。');
-    }
-    throw e;
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error('已有构建正在进行中，请稍候再试。');
+    throw error;
+  }
+  try {
+    fs.writeFileSync(path.join(LOCK_DIR, 'pid'), String(process.pid));
+  } catch (error) {
+    releaseLock();
+    throw error;
   }
 }
 
 function releaseLock() {
-  rmrf(LOCK_DIR);
+  try {
+    fs.rmSync(LOCK_DIR, { recursive: true, force: true, maxRetries: 3 });
+  } catch (error) {
+    logWarn('清理构建锁失败', error);
+    try { fs.rmSync(path.join(LOCK_DIR, 'pid'), { force: true }); }
+    catch (err) { logWarn('清理构建锁属主失败', err); }
+  }
 }
 
 // 剥离 ANSI 转义序列（颜色 / 光标 / 窗口标题等控制符）：astro、npm 往管道输出
@@ -197,10 +200,13 @@ function removeReleaseLink(file) {
   fs.unlinkSync(file);
 }
 
+// 搬迁后的 current 可能是实体目录。先准备新链接，切换时直接备份原目录，
+// 无需猜测它对应哪次历史发布；切换失败时恢复原件。
 function publish(releaseDir) {
   const currentStat = fs.lstatSync(CURRENT, { throwIfNoEntry: false });
-  if (currentStat && !currentStat.isSymbolicLink()) {
-    throw new Error('current 不是发布链接，请先检查该路径。');
+  const legacy = currentStat?.isDirectory();
+  if (currentStat && !legacy && !currentStat.isSymbolicLink()) {
+    throw new Error('current 不是目录或发布链接，请先检查该路径。');
   }
   const type = process.platform === 'win32' ? 'junction' : 'dir';
   const target = process.platform === 'win32' ? releaseDir : path.relative(ROOT, releaseDir);
@@ -208,12 +214,14 @@ function publish(releaseDir) {
   removeReleaseLink(tmpLink);
   fs.symlinkSync(target, tmpLink, type);
   try {
-    if (process.platform === 'win32') {
+    if (legacy || process.platform === 'win32') {
       // Windows 的 rename 无法替换已存在的目录链接：把旧链接先改名挪开
       // （而非删除），再把新链接改名到位——两次 rename 之间的窗口只有
       // 「链接缺失」而不是「已删除且未就位」，且旧链接改名失败可立即恢复。
-      const backupLink = path.join(ROOT, '.current-old');
-      removeReleaseLink(backupLink);
+      const backupLink = legacy
+        ? path.join(ROOT, `current.legacy-${new Date().toISOString().replace(/[:.]/g, '-')}`)
+        : path.join(ROOT, '.current-old');
+      if (!legacy) removeReleaseLink(backupLink);
       let moved = false;
       try {
         if (currentStat) {
@@ -221,18 +229,21 @@ function publish(releaseDir) {
           moved = true;
         }
         fs.renameSync(tmpLink, CURRENT);
-        removeReleaseLink(backupLink);
       } catch (err) {
         // 切换失败时把旧链接挪回来，保证线上目录始终存在。
         if (moved) {
           try {
             fs.renameSync(backupLink, CURRENT);
           } catch (restoreError) {
-            logWarn('恢复原发布链接失败（旧链接保留在 .current-old）', restoreError);
+            logWarn(`恢复原发布失败，原件保留在 ${backupLink}`, restoreError);
           }
         }
         throw err;
       }
+      if (legacy) return;
+      // 新链接已经生效，旧链接清理失败不能再将本次发布报告为失败。
+      try { removeReleaseLink(backupLink); }
+      catch (error) { logWarn('清理旧发布链接失败', error); }
       return;
     }
     fs.renameSync(tmpLink, CURRENT);
@@ -289,13 +300,13 @@ export function lastBuildStatus() {
 }
 
 export function isBuilding() {
-  return fs.existsSync(LOCK_DIR);
+  return lockState() === 'busy';
 }
 
 // 构建并发布站点。Promise 以 { ok, log, release, message } 兑现。
 export async function buildAndPublish({ label: requestedLabel } = {}) {
   const label = normalizeReleaseLabel(requestedLabel);
-  if (!acquireLock()) throw new Error('已有构建正在进行中。');
+  acquireLock();
   const startedAt = new Date().toISOString();
   writeStatus({ status: 'building', startedAt });
   try {
@@ -336,11 +347,20 @@ export async function buildAndPublish({ label: requestedLabel } = {}) {
     const releaseDir = path.join(RELEASES_DIR, stamp);
     fs.mkdirSync(RELEASES_DIR, { recursive: true });
     const outputDir = completeReleaseInput(workspace);
+    if (!fs.statSync(path.join(outputDir, 'index.html'), { throwIfNoEntry: false })?.isFile()) {
+      throw Error('构建产物缺少首页，未发布。');
+    }
+    writeReleaseLabel(outputDir, label);
     await moveBuildOutput(releaseDir, outputDir);
-    // 在切换 current 前完整写入名称；写入失败时不切换线上版本。
-    writeReleaseLabel(releaseDir, label);
-    publish(releaseDir);
-    pruneReleases();
+    try {
+      publish(releaseDir);
+    } catch (error) {
+      // 切换失败的产物不能成为下一次回滚的候选版本。
+      if (currentRelease() !== stamp) rmrf(releaseDir);
+      throw error;
+    }
+    try { pruneReleases(); }
+    catch (error) { logWarn('清理历史版本失败', error); }
 
     const status = {
       status: 'success',
@@ -400,6 +420,9 @@ export function rollback() {
     const idx = releases.indexOf(currentName);
     if (idx <= 0) throw new Error('没有更早的版本可回滚。');
     const target = releases[idx - 1];
+    if (!fs.statSync(path.join(RELEASES_DIR, target, 'index.html'), { throwIfNoEntry: false })?.isFile()) {
+      throw Error('回滚版本缺少首页，未切换。');
+    }
     publish(path.join(RELEASES_DIR, target));
     return target;
   } finally {

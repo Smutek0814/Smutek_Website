@@ -14,8 +14,8 @@ import { validateAudio } from './audio-guard.mjs';
 const MUSIC_FILE = 'music.json';
 const EMPTY = { tracks: [] };
 
-const load = () => {
-  const data = readJSON(MUSIC_FILE, EMPTY);
+const load = (options) => {
+  const data = readJSON(MUSIC_FILE, EMPTY, options);
   return { tracks: Array.isArray(data.tracks) ? data.tracks : [] };
 };
 const save = (data) => writeJSON(MUSIC_FILE, data);
@@ -42,7 +42,7 @@ export function getTrack(id) {
 }
 
 export function removeTrack(id) {
-  const data = load();
+  const data = load({ forUpdate: true });
   const track = data.tracks.find((t) => t.id === String(id));
   if (!track) throw new Error('曲目不存在');
   data.tracks = data.tracks.filter((t) => t.id !== String(id));
@@ -62,7 +62,7 @@ export function removeTrack(id) {
 }
 
 export function updateTrack(id, patch) {
-  const data = load();
+  const data = load({ forUpdate: true });
   const track = data.tracks.find((t) => t.id === String(id));
   if (!track) throw new Error('曲目不存在');
   if (patch.title !== undefined) track.title = clean(patch.title, 120) || track.title;
@@ -75,7 +75,7 @@ export function updateTrack(id, patch) {
 
 // 调整曲目顺序：按 ids 数组整体重排。
 export function reorderTracks(ids) {
-  const data = load();
+  const data = load({ forUpdate: true });
   const map = new Map(data.tracks.map((t) => [t.id, t]));
   const ordered = [];
   for (const id of Array.isArray(ids) ? ids : []) {
@@ -97,6 +97,7 @@ export function reorderTracks(ids) {
 export function addLocalTrack({ buffer, originalName, title, artist, cover }) {
   // 客户端 accept 仅是选择器提示；服务端必须独立验证，拒绝时不产生文件或记录。
   const ext = validateAudio(buffer, originalName);
+  const data = load({ forUpdate: true });
   const hash = crypto.createHash('sha256').update(buffer).digest('hex');
 
   fs.mkdirSync(MUSIC_FILES_DIR, { recursive: true });
@@ -110,17 +111,25 @@ export function addLocalTrack({ buffer, originalName, title, artist, cover }) {
       break;
     }
   }
-  if (!fileName) {
+  const created = !fileName;
+  if (created) {
     const base = path
       .basename(originalName || 'track', ext)
       .replace(/[^\w一-龥-]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 40) || 'track';
-    fileName = `${Date.now()}-${base}${ext}`;
-    fs.writeFileSync(path.join(MUSIC_FILES_DIR, fileName), buffer);
+    fileName = `${Date.now()}-${newId()}-${base}${ext}`;
+    const file = path.join(MUSIC_FILES_DIR, fileName);
+    const fd = fs.openSync(file, 'wx');
+    try {
+      try { fs.writeFileSync(fd, buffer); }
+      finally { fs.closeSync(fd); }
+    } catch (error) {
+      fs.rmSync(file, { force: true });
+      throw error;
+    }
   }
 
-  const data = load();
   const track = {
     id: newId(),
     source: 'local',
@@ -133,7 +142,12 @@ export function addLocalTrack({ buffer, originalName, title, artist, cover }) {
     createdAt: Date.now(),
   };
   data.tracks.push(track);
-  save(data);
+  try {
+    save(data);
+  } catch (error) {
+    if (created) fs.rmSync(path.join(MUSIC_FILES_DIR, fileName), { force: true });
+    throw error;
+  }
   return track;
 }
 
@@ -289,7 +303,7 @@ export async function importNetease(input, { type } = {}) {
     }
     if (item) {
       const track = metingItemToTrack({ ...item, id: parsed.id });
-      const store = load();
+      const store = load({ forUpdate: true });
       if (store.tracks.some((t) => t.neteaseId === track.neteaseId)) {
         throw new Error('该歌曲已在歌单中');
       }
@@ -304,7 +318,7 @@ export async function importNetease(input, { type } = {}) {
 
   const data = await fetchNeteasePlaylistItems(parsed.id);
   if (!Array.isArray(data) || !data.length) throw new Error('歌单为空或无法读取');
-  const store = load();
+  const store = load({ forUpdate: true });
   const existing = new Set(store.tracks.map((t) => t.neteaseId).filter(Boolean));
   for (const item of data.slice(0, 500)) {
     const track = metingItemToTrack(item);

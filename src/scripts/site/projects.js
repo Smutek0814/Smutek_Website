@@ -50,7 +50,10 @@ export function initProjects(signal) {
     pending ??= fetch(gatewayUrl('/api/public/project-catalog'),{signal:AbortSignal.timeout(8000)}).then(async(response)=>{
       if(!response.ok) throw Error('项目同步暂不可用');
       const value=await response.json();
-      if(!Array.isArray(value.groups)||value.groups.some((group)=>!Array.isArray(group.items))) throw Error('项目清单格式无效');
+      // 缓存会跨页面复用。先排除缺失的组和条目，避免坏响应污染后续页面。
+      if (!Array.isArray(value?.groups) || value.groups.some((group) =>
+        !Array.isArray(group?.items) || group.items.some((item) => !item || typeof item !== 'object' || Array.isArray(item))
+      )) throw Error('项目清单格式无效');
       snapshot=value;until=Date.now()+TTL;return value;
     }).finally(()=>{pending=null;});
     try{render(await pending);}catch{until=Date.now()+60_000;/* API 不可用时保留构建内容或上一份成功清单。 */}

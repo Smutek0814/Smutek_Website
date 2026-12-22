@@ -58,14 +58,16 @@ function countUp(el) {
 function deltaChip(cur, prev, label) {
   const c = Number(cur) || 0;
   const p = Number(prev) || 0;
+  // 没有变化就不占位：数字旁边只保留真正有信息量的涨跌。
   if (p === 0) {
     return c === 0
-      ? `<span class="delta delta--flat" title="${esc(label)}"><i>—</i></span>`
+      ? ''
       : `<span class="delta delta--up" title="${esc(label)}"><i>新增</i></span>`;
   }
   const pct = Math.round(((c - p) / p) * 1000) / 10;
-  const cls = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
-  const arrow = pct > 0 ? '▲' : pct < 0 ? '▼' : '—';
+  if (pct === 0) return '';
+  const cls = pct > 0 ? 'up' : 'down';
+  const arrow = pct > 0 ? '▲' : '▼';
   return `<span class="delta delta--${cls}" title="${esc(label)}"><i>${arrow} ${Math.abs(pct)}%</i></span>`;
 }
 
@@ -445,19 +447,18 @@ function renderVisitStats(data) {
   const el = document.getElementById('dash-visit-stats');
   if (!el) return;
   const v = data.visits;
+  // 1 张主卡（总访问量，占两倍宽）+ 3 张次卡，避免六张同权重数字互相干扰。
   const cards = [
-    { label: '总访问量', value: fmt(v.total), chip: deltaChip(v.thisMonth, v.lastMonth, '较上月'), sub: `本月 ${fmt(v.thisMonth)} 次` },
+    { label: '总访问量', value: fmt(v.total), chip: deltaChip(v.thisMonth, v.lastMonth, '较上月'), sub: `今年 ${fmt(v.year)} · 近 30 天 ${fmt(v.month)}`, primary: true },
     { label: '今日访问', value: fmt(v.today), chip: deltaChip(v.today, v.yesterday, '较昨日'), sub: `访客 ${fmt(v.uv.today)} 人` },
-    { label: '昨日访问', value: fmt(v.yesterday), chip: deltaChip(v.yesterday, v.dayBefore, '较前日'), sub: `访客 ${fmt(v.uv.yesterday)} 人` },
+    { label: '今日访客', value: fmt(v.uv.today), chip: '', sub: `昨日 ${fmt(v.uv.yesterday)} 人` },
     { label: '近 7 天', value: fmt(v.week), chip: deltaChip(v.week, v.prevWeek, '较前 7 天'), sub: `访客 ${fmt(v.uv.week)} 人` },
-    { label: '近 30 天', value: fmt(v.month), chip: deltaChip(v.month, v.prevMonth, '较前 30 天'), sub: `访客 ${fmt(v.uv.month)} 人` },
-    { label: '今年访问', value: fmt(v.year), chip: '', sub: '自然年累计' },
   ];
   el.innerHTML = cards
     .map(
-      (c) => `<div class="stat">
+      (c) => `<div class="stat${c.primary ? ' stat--primary' : ''}">
         <span class="stat__label">${esc(c.label)}</span>
-        <div class="stat__row"><span class="stat__value">${c.value}</span>${c.chip}</div>
+        <div class="stat__row"><span class="stat__value${c.primary ? ' stat__value--hero' : ''}">${c.value}</span>${c.chip}</div>
         <span class="stat__sub" title="${esc(c.sub)}">${esc(c.sub)}</span>
       </div>`,
     )

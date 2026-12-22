@@ -69,9 +69,10 @@ export function initLoginScene() {
         ctx.stroke();
       }
     }
-    const x = width * 0.53,
-      y = height * 0.38,
-      r = Math.min(width, height) * 0.1;
+    // 球体下移并缩小，给左侧标题与站点概况留出呼吸空间。
+    const x = width * 0.8,
+      y = height * 0.74,
+      r = Math.min(width, height) * 0.055;
     const gradient = ctx.createRadialGradient(x - r * 0.4, y - r * 0.5, 0, x, y, r);
     gradient.addColorStop(0, '#fff9ef');
     gradient.addColorStop(0.4, '#eac5b5');

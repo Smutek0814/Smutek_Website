@@ -12,11 +12,12 @@ test('四组参考配色保留原色，未知偏好安全回退', () => {
   assert.equal(appearance.normalizePalette('invalid'), 'original');
 });
 
-test('站点默认配色可保存，部分更新与非法值保留上次配置', () => {
-  const saved = normalizePresentation({ defaultPalette: 'berry' });
-  assert.equal(saved.defaultPalette, 'berry');
-  assert.equal(normalizePresentation({ author: '作者' }, saved).defaultPalette, 'berry');
-  assert.equal(normalizePresentation({ defaultPalette: 'bad' }, saved).defaultPalette, 'berry');
+test('站点默认明暗主题可保存，部分更新与非法值保留上次配置', () => {
+  const saved = normalizePresentation({ defaultTheme: 'dark' });
+  assert.equal(saved.defaultTheme, 'dark');
+  assert.equal(normalizePresentation({ author: '作者' }, saved).defaultTheme, 'dark');
+  assert.equal(normalizePresentation({ defaultTheme: 'bad' }, saved).defaultTheme, 'dark');
+  assert.equal('defaultPalette' in saved, false, '前台配色固定，不再保存默认配色');
 });
 
 test('后台个人配色与站点默认独立，并兼容旧偏好', () => {

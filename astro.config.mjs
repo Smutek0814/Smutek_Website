@@ -39,6 +39,8 @@ export default defineConfig({
       // nginx 反代 /api 的效果一致；目标端口随 .env 的 ADMIN_PORT 走。
       proxy: {
         '/api': `http://localhost:${process.env.ADMIN_PORT || 4000}`,
+        // 可视化编辑包与共享字段契约由后台提供；开发态与生产态 nginx 保持同一路径。
+        '/admin-assets': `http://localhost:${process.env.ADMIN_PORT || 4000}`,
       },
     },
   },

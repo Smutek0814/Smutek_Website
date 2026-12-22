@@ -95,19 +95,32 @@ test('切换失败时保留旧发布并清理临时链接', async (t) => {
     return rename(from, to);
   });
   await assert.rejects(build.buildAndPublish(), /simulated switch failure/);
+  assert.deepEqual(build.releasesInfo().map((item) => item.name), ['old']);
   assert.equal(fs.realpathSync(path.join(fixture.root, 'current')), current);
   assert.equal(fs.lstatSync(path.join(fixture.root, '.current-tmp'), { throwIfNoEntry: false }), undefined);
   assert.equal(build.isBuilding(), false);
   assert.equal(build.lastBuildStatus().status, 'failed');
 });
 
-test('current 若为真实目录则拒绝替换，保留其内容', async (t) => {
+test('current 若为真实目录则迁移为链接，原目录完整保留', async (t) => {
   const fixture = createFixture(t);
+  addRelease(fixture.root, 'old');
   fs.mkdirSync(path.join(fixture.root, 'current'));
   fs.writeFileSync(path.join(fixture.root, 'current', 'index.html'), 'keep this directory');
   const build = await fixture.importModule('build.mjs');
-  await assert.rejects(build.buildAndPublish(), /current.*不是.*链接/);
-  assert.equal(fs.readFileSync(path.join(fixture.root, 'current', 'index.html'), 'utf8'), 'keep this directory');
+  const result = await build.buildAndPublish();
+  assert.equal(result.ok, true);
+  assert.equal(fs.lstatSync(path.join(fixture.root, 'current')).isSymbolicLink(), true);
+  assert.equal(
+    fs.realpathSync(path.join(fixture.root, 'current')),
+    path.join(fixture.root, 'releases', result.release),
+  );
+  const backups = fs.readdirSync(fixture.root).filter((name) => name.startsWith('current.legacy-'));
+  assert.equal(backups.length, 1, '迁移必须留下同级备份');
+  assert.equal(
+    fs.readFileSync(path.join(fixture.root, backups[0], 'index.html'), 'utf8'),
+    'keep this directory',
+  );
 });
 
 test('Windows 构建产物短暂被占用时重试移动，成功前保留旧发布', { skip: process.platform !== 'win32' }, async (t) => {
@@ -146,4 +159,53 @@ test('构建产物持续被占用时终止发布，保留旧站点与构建产�
   assert.equal(fs.existsSync(path.join(fixture.root, '.build-lock')), false);
   assert.equal(build.isBuilding(), false);
   assert.equal(build.lastBuildStatus().status, 'failed');
+});
+
+test('过期无主锁不阻断后台入口，清理失败时有界退出且保留现场', async (t) => {
+  const fixture = createFixture(t);
+  const build = await fixture.importModule('build.mjs');
+  const lock = path.join(fixture.root, '.build-lock');
+  fs.mkdirSync(lock);
+  fs.utimesSync(lock, 1, 1);
+  assert.equal(build.isBuilding(), false);
+  const remove = fs.rmSync;
+  const mock = t.mock.method(fs, 'rmSync', (file, options) => {
+    if (file === lock) throw Error('占用中');
+    return remove(file, options);
+  });
+  assert.throws(() => build.rollback(), /占用中/);
+  assert.equal(mock.mock.callCount(), 1);
+  mock.mock.restore();
+  assert.throws(() => build.rollback(), /没有更早/);
+  assert.equal(fs.existsSync(lock), false);
+});
+
+test('缺首页的构建与历史版本都不能替换当前站点', async (t) => {
+  const fixture = createFixture(t);
+  const old = addRelease(fixture.root, '001');
+  const current = addRelease(fixture.root, '002', { current: true });
+  fs.unlinkSync(path.join(old, 'index.html'));
+  fs.appendFileSync(path.join(fixture.root, 'fixture-build.mjs'), "fs.unlinkSync('dist/index.html');");
+  const build = await fixture.importModule('build.mjs');
+  assert.throws(() => build.rollback(), /缺少首页/);
+  await assert.rejects(build.buildAndPublish(), /缺少首页/);
+  assert.equal(fs.realpathSync(path.join(fixture.root, 'current')), current);
+  assert.equal(build.isBuilding(), false);
+});
+
+test('实体目录切换失败恢复原件，不指向推测的历史版本', async (t) => {
+  const fixture = createFixture(t);
+  const current = path.join(fixture.root, 'current');
+  fs.mkdirSync(current);
+  fs.writeFileSync(path.join(current, 'index.html'), 'original');
+  const build = await fixture.importModule('build.mjs');
+  const rename = fs.renameSync;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (from === path.join(fixture.root, '.current-tmp')) throw Error('切换失败');
+    return rename(from, to);
+  });
+  await assert.rejects(build.buildAndPublish(), /切换失败/);
+  assert.ok(fs.lstatSync(current).isDirectory());
+  assert.equal(fs.readFileSync(path.join(current, 'index.html'), 'utf8'), 'original');
+  assert.deepEqual(build.releasesInfo(), []);
 });

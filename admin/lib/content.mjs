@@ -275,20 +275,20 @@ export function saveEntry(collectionName, id, input, body, originalId) {
   }
   const target = resolveFile(collectionName, cleanId);
   const col = target.col;
-  const renaming = Boolean(originalId) && originalId !== cleanId;
-  const source = renaming ? resolveFile(collectionName, originalId) : null;
+  const source = originalId ? resolveFile(collectionName, originalId) : null;
+  const renaming = source && source.filePath !== target.filePath;
+  if (source && !fs.existsSync(source.filePath)) throw new ContentInputError('原内容不存在，请刷新列表后再编辑');
 
   // 全新条目不得覆盖同一路径下已有的文件。
   if (!originalId && fs.existsSync(target.filePath)) {
     throw new Error('该路径已存在内容，请换一个路径');
   }
   // 重命名到已被其他条目占用的路径同样视为冲突。
-  if (renaming && fs.existsSync(target.filePath) && target.filePath !== source.filePath) {
+  if (renaming && fs.existsSync(target.filePath)) {
     throw new Error('目标路径已被占用，请换一个路径');
   }
 
-  const readFrom = source && fs.existsSync(source.filePath) ? source.filePath : target.filePath;
-  const existing = fs.existsSync(readFrom) ? readEntry(collectionName, readFrom).data : {};
+  const existing = source ? readEntry(collectionName, source.filePath).data : {};
 
   const data = buildData(col, existing, input);
   const err = validateEntry(col, data);
@@ -298,11 +298,30 @@ export function saveEntry(collectionName, id, input, body, originalId) {
   const output = matter.stringify(String(body ?? '').replace(/^\n+/, ''), data);
   writeFileAtomicSync(target.filePath, output);
 
-  if (source && fs.existsSync(source.filePath)) {
-    fs.unlinkSync(source.filePath);
-  }
+  if (renaming) removeOriginal(source.filePath, target.filePath);
 
   return readEntry(collectionName, target.filePath);
+}
+
+// 仅在目标由本次操作新建时使用。原件无法移除时撤销副本，避免重复发布。
+function removeOriginal(source, copy) {
+  try {
+    fs.unlinkSync(source);
+  } catch (error) {
+    try { fs.unlinkSync(copy); }
+    catch (cleanup) { throw new AggregateError([error, cleanup], '原件与副本均保留，请核对后重试'); }
+    throw error;
+  }
+}
+
+function moveEntry(from, to) {
+  try {
+    fs.renameSync(from, to);
+  } catch (error) {
+    if (error.code !== 'EXDEV') throw error;
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
+    removeOriginal(from, to);
+  }
 }
 
 export function deleteEntry(collectionName, id) {
@@ -312,15 +331,11 @@ export function deleteEntry(collectionName, id) {
   // 编码保证斜杠等字符不会产生子目录，恢复时可精确还原原路径。
   const trashDir = path.join(TRASH_ROOT, collectionName);
   fs.mkdirSync(trashDir, { recursive: true });
-  const trashName = `${Date.now()}__${encodeURIComponent(id)}.md`;
-  const trashPath = path.join(trashDir, trashName);
-  try {
-    fs.renameSync(filePath, trashPath);
-  } catch {
-    // 跨磁盘移动失败时退化为复制 + 删除。
-    fs.copyFileSync(filePath, trashPath);
-    fs.unlinkSync(filePath);
-  }
+  let stamp = Date.now();
+  const suffix = `__${encodeURIComponent(id)}.md`;
+  while (fs.existsSync(path.join(trashDir, stamp + suffix))) stamp++;
+  const trashName = stamp + suffix;
+  moveEntry(filePath, path.join(trashDir, trashName));
   return { ok: true, trash: trashName };
 }
 
@@ -367,14 +382,7 @@ export function restoreTrash(collectionName, file) {
     throw new Error(`原路径 ${id} 已被占用，请先处理同名内容再恢复`);
   }
   fs.mkdirSync(path.dirname(target.filePath), { recursive: true });
-  try {
-    fs.renameSync(full, target.filePath);
-  } catch {
-    // 数据目录与内容目录不同盘（如 BLOG_DATA_DIR 在别的磁盘）时 rename 会
-    // 报 EXDEV，退化为复制 + 删除。
-    fs.copyFileSync(full, target.filePath);
-    fs.unlinkSync(full);
-  }
+  moveEntry(full, target.filePath);
   return { ok: true, id };
 }
 

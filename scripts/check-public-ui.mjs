@@ -38,17 +38,6 @@ async function noOverflow(page, label) {
     scroll: document.documentElement.scrollWidth }));
   assert.ok(sizes.scroll <= sizes.width + 2, `${label}: page overflows ${sizes.scroll - sizes.width}px`);
 }
-async function openConsole(page) {
-  await page.locator('[data-style-toggle]').click();
-  await page.locator('#style-console').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#style-console').evaluate((el) => el.open), true);
-}
-async function closeConsole(page) {
-  await page.keyboard.press('Escape');
-  await page.locator('#style-console').waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('[data-style-toggle]').evaluate((el) => el === document.activeElement), true,
-    'Escape must restore focus to the appearance trigger');
-}
 async function settleHero(page) {
   await page.waitForFunction(() => [...document.querySelectorAll('[data-hero-reveal]')]
     .every((el) => Number(getComputedStyle(el).opacity) > 0.99));
@@ -115,44 +104,14 @@ try {
     .some((animation) => animation.playState === 'running')), true, 'Wave layers should animate');
   pass('Typewriter text changes over time and layered waves animate');
 
-  await openConsole(page);
-  await page.keyboard.press('Tab');
-  assert.equal(await page.locator('#style-console').evaluate((el) => el.contains(document.activeElement)), true);
-  for (const style of ['life', 'swiss', 'minimalist', 'glass', 'brutalist']) {
-    await page.locator(`[data-style-choice="${style}"]`).click();
-    assert.equal(await page.locator('html').getAttribute('data-style'), style);
-    assert.equal(await page.locator(`[data-style-choice="${style}"]`).getAttribute('aria-pressed'), 'true');
-    await noOverflow(page, `desktop style ${style}`);
+  // 前台只保留暖白陶土：旧外观控制台与探索菜单都不应再出现在 DOM 中。
+  assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
+  assert.equal(await page.locator('html').getAttribute('data-palette'), 'original');
+  assert.equal(await page.locator('[data-style-toggle], #style-console, [data-menu-toggle], #site-menu').count(), 0);
+  for (const label of ['首页', '文章归档', '项目实验', '日常碎片', '网址收藏', '友情链接', '关于作者']) {
+    assert.equal(await page.locator('.atlas-nav__links a').filter({ hasText: label }).count(), 1, `导航缺少「${label}」`);
   }
-  await page.locator('[data-style-choice="swiss"]').click();
-  for (const mode of ['time', 'scroll', 'manual']) {
-    await page.locator(`button[data-style-mode="${mode}"]`).click();
-    assert.equal(await page.locator('html').getAttribute('data-style-mode'), mode);
-    if (mode === 'time') {
-      const expected = await page.evaluate(() => {
-        const hour = new Date().getHours();
-        return hour >= 6 && hour < 9 ? 'minimalist' : hour >= 9 && hour < 18 ? 'life' : 'glass';
-      });
-      assert.equal(await page.locator('html').getAttribute('data-style'), expected, 'Time mode follows local browser hour');
-    }
-  }
-  await page.locator('button[data-style-mode="scroll"]').click();
-  await closeConsole(page);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.waitForTimeout(300);
-  const topStyle = await page.locator('html').getAttribute('data-style');
-  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-  await expect(page.locator('html')).not.toHaveAttribute('data-style', topStyle);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await openConsole(page);
-  await page.locator('button[data-style-mode="manual"]').click();
-  await page.locator('[data-style-choice="swiss"]').click();
-  await closeConsole(page);
-  await page.reload();
-  assert.equal(await page.locator('html').getAttribute('data-style'), 'swiss');
-  assert.equal(await page.locator('html').getAttribute('data-style-mode'), 'manual');
-  assert.equal(await page.locator('html').getAttribute('aria-pressed'), null, 'Appearance controls must not assign button semantics to the document');
-  pass('All five styles, all three modes, Escape focus and reload persistence');
+  pass('Public appearance is fixed and all seven navigation entries stay visible');
 
   const initialTheme = await page.locator('html').getAttribute('data-theme');
   await page.locator('[data-theme-toggle]').click();
@@ -162,18 +121,8 @@ try {
   await page.screenshot({ path: path.join(out, 'home-dark.png') });
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-theme'), initialTheme === 'dark' ? 'light' : 'dark');
-  pass('Light/dark toggle works and persists alongside visual style');
-
-  await page.locator('[data-menu-toggle]').click();
-  await page.locator('#site-menu').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('[data-menu-toggle]').getAttribute('aria-expanded'), 'true');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.locator('#site-menu').evaluate((el) => el.contains(document.activeElement)), true);
-  await page.keyboard.press('Escape');
-  await page.locator('#site-menu').waitFor({ state: 'hidden' });
-  await expect(page.locator('[data-menu-toggle]')).toHaveAttribute('aria-expanded', 'false');
-  assert.equal(await page.locator('[data-menu-toggle]').evaluate((el) => el === document.activeElement), true);
-  pass('Navigation dialog Escape, expanded state and focus restoration');
+  assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
+  pass('Light/dark toggle works and persists while the visual style stays fixed');
 
   // Discover detail routes from actual published content, without logging titles.
   const detail = await page.locator('a[href]').evaluateAll((links) => links.map((el) => el.getAttribute('href'))
@@ -193,7 +142,7 @@ try {
   // Use an actual client-side link for navigation to detect lifecycle leaks.
   await page.locator('.atlas-nav__links a[href="/archive/"]').click();
   await page.waitForURL(`${base}/archive/`);
-  assert.equal(await page.locator('html').getAttribute('data-style'), 'swiss');
+  assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
   assert.equal(await page.locator('.pin-spacer [data-rail]').count(), 0);
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.__akiroMotion?.detached), 0, 'No ScrollTrigger may retain a detached page element');
@@ -202,7 +151,7 @@ try {
     return ['tags', 'categories'].map((type) => hrefs.find((href) => href.startsWith(`/${type}/`))).filter(Boolean);
   });
   for (const route of taxonomy) if (!routes.includes(route)) routes.push(route);
-  pass('Client navigation preserves appearance and removes the home rail');
+  pass('Client navigation keeps the fixed appearance and removes the home rail');
   for (const route of routes) {
     await page.goto(`${base}${route}`);
     await page.locator('main').waitFor();
@@ -211,15 +160,11 @@ try {
       for (const href of projectDetails) if (!routes.includes(href)) routes.push(href);
     }
     await noOverflow(page, `desktop ${route}`);
-    assert.equal(await page.locator('html').getAttribute('data-style'), 'swiss');
+    assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
   }
   pass(`All ${routes.length} public list/detail routes render without desktop overflow`);
 
   // Default-look review artifacts, using real public content and original URLs.
-  await openConsole(page);
-  await page.locator('button[data-style-mode="manual"]').click();
-  await page.locator('[data-style-choice="life"]').click();
-  await closeConsole(page);
   if (await page.locator('html').getAttribute('data-theme') !== 'light') {
     await page.locator('[data-theme-toggle]').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -235,10 +180,6 @@ try {
     await page.waitForTimeout(1000);
     await page.screenshot({ path: path.join(out, 'article-desktop.png') });
   }
-  await openConsole(page);
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(out, 'appearance-desktop.png') });
-  await closeConsole(page);
 
   await context.close();
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true,
@@ -252,10 +193,6 @@ try {
     await noOverflow(page, `mobile ${route}`);
   }
   await page.goto(base);
-  await openConsole(page);
-  await page.locator('button[data-style-mode="manual"]').click();
-  await page.locator('[data-style-choice="life"]').click();
-  await closeConsole(page);
   if (await page.locator('html').getAttribute('data-theme') !== 'light') {
     await page.locator('[data-theme-toggle]').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -299,7 +236,14 @@ try {
     return url.startsWith(base) && !/Failed to load resource/.test(text) && !externalCors;
   });
   assert.deepEqual(localScriptErrors, [], 'No first-party script console errors are permitted');
-  if (consoleErrors.length) console.log(`Browser console: ${consoleErrors.length} resource/third-party errors (inspect network separately)`);
+  // 区分主动模拟的 API 故障、第三方资源和同源静态资源，保留本地路径便于定位。
+  const resources = consoleErrors.filter(({ text }) => /Failed to load resource/.test(text));
+  const local = resources.filter(({ url, text }) =>
+    url.startsWith(base) && !url.startsWith(base + '/api/') &&
+    !(url === base + '/404' && text.includes('404')));
+  const offline = resources.filter(({ url }) => url.startsWith(base + '/api/'));
+  if (consoleErrors.length) console.log(`控制台错误 ${consoleErrors.length}，模拟 API 离线 ${offline.length}，同源静态资源 ${local.length}`);
+  assert.deepEqual([...new Set(local.map(({ url }) => new URL(url).pathname))], [], '同源静态资源加载失败');
   pass('No JavaScript runtime exceptions during complete regression');
   console.log(`Public UI: ${checks} checks passed; screenshots: ${out}`);
 } finally {

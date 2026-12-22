@@ -1,0 +1,507 @@
+/* 可视化编辑层：只在 html[data-akiro-editing] 下显示，全部类名带 akiro- 前缀。
+   颜色与字体直接使用前台 CSS 变量，保持同一设计语言。 */
+
+html[data-akiro-editing] [data-akiro-edit],
+html[data-akiro-editing] [data-akiro-item] {
+  cursor: pointer;
+}
+
+html[data-akiro-editing] [data-akiro-section] {
+  position: relative;
+}
+
+.akiro-toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 18px 50px -24px rgba(20, 18, 16, 0.45);
+  backdrop-filter: blur(16px) saturate(1.3);
+  color: var(--text);
+  font: 500 13px/1.2 var(--font-body, system-ui);
+}
+
+.akiro-toolbar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.akiro-toolbar__status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.akiro-toolbar button,
+.akiro-toolbar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.akiro-toolbar button:hover,
+.akiro-toolbar a:hover {
+  background: var(--bg-tint, color-mix(in srgb, var(--brand) 10%, transparent));
+}
+
+.akiro-toolbar button:focus-visible,
+.akiro-toolbar a:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--brand));
+  outline-offset: 2px;
+}
+
+.akiro-toolbar [data-action='publish'] {
+  background: var(--brand);
+  color: #fff;
+}
+
+.akiro-toolbar [data-action='publish']:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.akiro-outline {
+  position: fixed;
+  display: none;
+  z-index: 91;
+  pointer-events: none;
+  border: 1.5px solid var(--brand);
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+  transition: left 80ms linear, top 80ms linear, width 80ms linear, height 80ms linear;
+}
+
+.akiro-outline__label {
+  position: absolute;
+  left: -1px;
+  top: -24px;
+  max-width: 280px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--brand);
+  color: #fff;
+  font: 600 11px/1.3 var(--font-body, system-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.akiro-item-bar {
+  position: fixed;
+  display: none;
+  z-index: 93;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px -16px rgba(20, 18, 16, 0.45);
+}
+
+.akiro-item-bar button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: 500 12px/1 var(--font-body, system-ui);
+  cursor: pointer;
+}
+
+.akiro-item-bar button:hover {
+  background: var(--bg-tint, color-mix(in srgb, var(--brand) 10%, transparent));
+}
+
+.akiro-item-bar button[data-item-action='delete'] {
+  color: var(--danger, #b23b2e);
+}
+
+.akiro-section-handle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 60;
+  padding: 5px 9px;
+  border: 1px dashed color-mix(in srgb, var(--brand) 55%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--brand);
+  font: 600 11px/1.2 var(--font-body, system-ui);
+  cursor: pointer;
+}
+
+.akiro-section-handle:hover {
+  background: var(--surface);
+}
+
+.akiro-add-inline {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0;
+  padding: 10px 16px;
+  border: 1px dashed color-mix(in srgb, var(--brand) 55%, transparent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--brand);
+  font: 600 13px/1 var(--font-body, system-ui);
+  cursor: pointer;
+}
+
+html[data-akiro-editing] .akiro-add-inline {
+  display: inline-flex;
+}
+
+.akiro-panel {
+  position: fixed;
+  top: 84px;
+  right: 16px;
+  bottom: 84px;
+  z-index: 92;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 24px));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 30px 80px -34px rgba(20, 18, 16, 0.55);
+  color: var(--text);
+  font: 400 14px/1.5 var(--font-body, system-ui);
+  overflow: hidden;
+}
+
+.akiro-panel__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.akiro-panel__title {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 20px;
+  font-weight: 550;
+  line-height: 1.25;
+}
+
+.akiro-panel__subtitle {
+  margin: 3px 0 0;
+  color: var(--text-faint, var(--text-muted));
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+
+.akiro-panel__close {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.akiro-panel__body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.akiro-panel__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.akiro-panel__error {
+  flex: 1;
+  min-width: 0;
+  color: var(--danger, #b23b2e);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.akiro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: 600 13px/1 var(--font-body, system-ui);
+  cursor: pointer;
+}
+
+.akiro-btn--primary {
+  border-color: transparent;
+  background: var(--brand);
+  color: #fff;
+}
+
+.akiro-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.akiro-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.akiro-field > span,
+.akiro-field label > span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.akiro-field input,
+.akiro-field textarea,
+.akiro-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg, var(--surface));
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.akiro-field textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.akiro-field input[type='checkbox'] {
+  width: auto;
+  accent-color: var(--brand);
+}
+
+.akiro-field__hint {
+  margin: 0;
+  color: var(--text-faint, var(--text-muted));
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.akiro-records {
+  display: grid;
+  gap: 8px;
+}
+
+.akiro-record {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-tint, var(--bg)) 70%, transparent);
+}
+
+.akiro-record__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.akiro-record__row input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.akiro-record__tools {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.akiro-record__tools button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.akiro-list {
+  display: grid;
+  gap: 8px;
+}
+
+.akiro-list__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.akiro-list__item strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.akiro-list__item small {
+  color: var(--text-faint, var(--text-muted));
+  font-size: 11px;
+}
+
+.akiro-list__item button {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 500 11px/1 var(--font-body, system-ui);
+  cursor: pointer;
+}
+
+.akiro-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 95;
+  max-width: min(90vw, 480px);
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 14px 40px -20px rgba(20, 18, 16, 0.5);
+  color: var(--text);
+  font: 500 13px/1.4 var(--font-body, system-ui);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.akiro-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.akiro-toast.is-error {
+  border-color: color-mix(in srgb, var(--danger, #b23b2e) 45%, var(--border));
+  color: var(--danger, #b23b2e);
+}
+
+.akiro-login-hint {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px -22px rgba(20, 18, 16, 0.45);
+  color: var(--text);
+  font: 500 13px/1.3 var(--font-body, system-ui);
+}
+
+.akiro-login-hint a {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .akiro-toolbar {
+    bottom: 10px;
+    gap: 2px;
+    padding: 6px;
+  }
+
+  .akiro-toolbar__status {
+    display: none;
+  }
+
+  .akiro-toolbar button,
+  .akiro-toolbar a {
+    min-height: 28px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+
+  .akiro-panel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 58px;
+    width: auto;
+    max-height: 72dvh;
+  }
+
+  .akiro-toast {
+    bottom: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akiro-outline,
+  .akiro-toast {
+    transition: none;
+  }
+}

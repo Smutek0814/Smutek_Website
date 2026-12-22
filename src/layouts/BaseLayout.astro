@@ -3,7 +3,6 @@ import AnnouncementBar from '../components/AnnouncementBar.astro';
 import Footer from '../components/Footer.astro';
 import MusicPlayer from '../components/MusicPlayer.astro';
 import Nav from '../components/Nav.astro';
-import StyleConsole from '../components/StyleConsole.astro';
 import { ClientRouter } from 'astro:transitions';
 import { absoluteUrl, site } from '../lib/posts';
 import { getPresentation } from '../lib/site-content';
@@ -14,13 +13,12 @@ import '../styles/theme-components.css';
 import '../styles/navigation-glass.css';
 import '../styles/comments.css';
 import '../styles/readability.css';
-import '../styles/palettes.css';
 import '../styles/editorial.css';
 // 仅主题初始化与 API 哨兵两段极小脚本内联在 <head>（必须在首帧前同步执行 /
 // 早于一切请求）；其余站点脚本统一打包在 src/scripts/site/，可被浏览器缓存。
 import apiGuardSrc from '../scripts/inline/api-guard.js?raw';
 import themeInitSrc from '../scripts/inline/theme-init.js?raw';
-import appearanceInitSrc from '../scripts/inline/appearance-init.js?raw';
+import editBootstrapSrc from '../scripts/inline/edit-bootstrap.js?raw';
 
 interface Props {
   title?: string;
@@ -94,7 +92,7 @@ const routeMotion = {
 ---
 
 <!doctype html>
-<html lang="zh-CN" transition:name="root" transition:animate="none" data-default-style={presentation.defaultStyle} data-default-mode={presentation.defaultMode} data-default-theme={presentation.defaultTheme} data-default-palette={presentation.defaultPalette}>
+<html lang="zh-CN" transition:name="root" transition:animate="none" data-style="life" data-palette="original" data-default-theme={presentation.defaultTheme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -136,22 +134,16 @@ const routeMotion = {
     <ClientRouter />
     <script is:inline set:html={apiGuardSrc}></script>
     <script is:inline set:html={themeInitSrc}></script>
-    <script is:inline set:html={appearanceInitSrc}></script>
+    <script is:inline set:html={editBootstrapSrc}></script>
   </head>
   <body class={pageClass}>
     <a class="skip-link" href="#main">跳到正文</a>
-    {pageClass === 'article-page' && (
-      <div class="reading-progress" aria-hidden="true">
-        <span data-reading-progress></span>
-      </div>
-    )}
     <Nav />
     <AnnouncementBar />
     <main id="main" transition:name="page-content" transition:animate={routeMotion}>
       <slot />
     </main>
     <Footer />
-    <StyleConsole />
     <MusicPlayer />
     <button type="button" class="to-top" data-to-top aria-label="回到顶部">
       <svg

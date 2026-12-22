@@ -2,6 +2,7 @@
 import { marked } from 'marked';
 import Icon from '../../components/Icon.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { itemAttrs } from '../../lib/edit-attrs';
 import { getProjects, type ProjectItem } from '../../lib/site-content';
 
 // 构建时生成项目详情页：数据来自后台「项目」模块维护的 data/projects.json，
@@ -31,7 +32,8 @@ const contentHtml = String(
       返回项目列表
     </a>
 
-    <header class="article__header" data-animate>
+    <header class="article__header" data-animate {...itemAttrs('projects', project.slug)}>
+      <button type="button" class="akiro-add-inline" data-akiro-content-edit="projects" data-akiro-content-id={project.slug}>编辑项目</button>
       <div class="post-meta">
         {project.status && <span>{project.status}</span>}
         {project.tech.length > 0 && <span>{project.tech.join(' · ')}</span>}

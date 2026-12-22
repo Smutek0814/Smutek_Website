@@ -50,7 +50,9 @@ try {
   await page.waitForURL(`${preview.url}/admin`);
   await page.locator('#dash-root').waitFor();
   await page.waitForLoadState('networkidle');
-  assert.equal(await page.locator('#dash-visit-stats .stat').count(), 6);
+  await page.waitForTimeout(800); // 等入场与数字滚动收尾，截图不抓动画中间帧
+  // 访问统计改为「1 主卡（总访问量）+ 3 次卡」，总数为 4。
+  assert.equal(await page.locator('#dash-visit-stats .stat').count(), 4);
   pass('真实登录、成功动画与仪表盘渲染');
   await page.screenshot({ path: path.join(out, 'dashboard.png'), fullPage: false });
   await page.getByRole('button', { name: '自动刷新间隔', exact: true }).click();

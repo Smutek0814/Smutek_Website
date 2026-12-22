@@ -33,6 +33,7 @@ id_ed25519
 # Deploy / build-on-publish artifacts (admin backend)
 releases/
 current
+current.legacy-*
 .build-lock/
 dist-*/
 .content-build-manifest.json

@@ -99,8 +99,8 @@ const sanitizeAttribution = (html) =>
     },
   );
 
-export function getProfile() {
-  const saved = readJSON(PROFILE_FILE, {});
+export function getProfile(options) {
+  const saved = readJSON(PROFILE_FILE, {}, options);
   return {
     presentation: normalizePresentation(saved.presentation),
     hero: {
@@ -127,7 +127,7 @@ export function getProfile() {
 
 export function saveProfile(input) {
   return withFileLock(PROFILE_FILE, async () => {
-  const current = getProfile();
+  const current = getProfile({ forUpdate: true });
   const backgroundInput = input?.hero?.backgroundUrl ?? current.hero.backgroundUrl;
   const backgroundUrl = normalizeMediaUrl(backgroundInput);
   if (String(backgroundInput).trim() && !backgroundUrl) {
@@ -186,17 +186,21 @@ export function getNavLinks() {
 
 export function saveNavLinks(input) {
   return withFileLock(NAV_FILE, async () => {
+  if (!Array.isArray(input?.categories) || input.categories.some((cat) => !Array.isArray(cat?.links))) {
+    throw new Error('导航数据格式错误，未保存');
+  }
   // 兼容旧分类输入，保存时汇总为一个列表；顺序和手动图标保持不变。
-  const links = (Array.isArray(input?.categories) ? input.categories : [])
-    .flatMap((cat) => Array.isArray(cat?.links) ? cat.links : [])
+  const links = input.categories
+    .flatMap((cat) => cat.links)
     .map((l) => ({
           name: String(l?.name || '').trim().slice(0, 60),
           url: String(l?.url || '').trim().slice(0, 300),
           desc: String(l?.desc || '').trim().slice(0, 120),
           icon: String(l?.icon || '').trim().slice(0, 300),
         }))
-    .filter((l) => l.name && l.url);
+    .filter((l) => l.name || l.url || l.desc || l.icon);
   for (const link of links) {
+    if (!link.name || !link.url) throw new Error('请填写完整的网站名称和网址');
     let url;
     try { url = new URL(link.url); } catch { throw new Error('网址需以 http(s):// 开头'); }
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('网址需以 http(s):// 开头，且不含登录凭据');
@@ -217,8 +221,8 @@ const DEFAULT_FRIENDS = {
   items: [],
 };
 
-export function getFriends() {
-  const saved = readJSON(FRIENDS_FILE, DEFAULT_FRIENDS);
+export function getFriends(options) {
+  const saved = readJSON(FRIENDS_FILE, DEFAULT_FRIENDS, options);
   return {
     notice: String(saved.notice ?? DEFAULT_FRIENDS.notice).slice(0, 1000),
     items: (Array.isArray(saved.items) ? saved.items : []).map((f) => ({
@@ -237,7 +241,7 @@ export function getFriends() {
 
 export function saveFriendsNotice(notice) {
   return withFileLock(FRIENDS_FILE, async () => {
-    const data = getFriends();
+    const data = getFriends({ forUpdate: true });
     data.notice = String(notice ?? '').trim().slice(0, 1000);
     await writeJSONAsync(FRIENDS_FILE, data);
     return data;
@@ -247,7 +251,7 @@ export function saveFriendsNotice(notice) {
 // 访客提交友链申请：一律先进 pending 队列，等待后台审核。
 export function applyFriend({ name, url, avatar, desc, email }) {
   return withFileLock(FRIENDS_FILE, async () => {
-  const data = getFriends();
+  const data = getFriends({ forUpdate: true });
   const item = {
     id: newId(),
     name: String(name || '').trim().slice(0, 40),
@@ -276,7 +280,7 @@ export function applyFriend({ name, url, avatar, desc, email }) {
 
 export function saveFriend(input) {
   return withFileLock(FRIENDS_FILE, async () => {
-  const data = getFriends();
+  const data = getFriends({ forUpdate: true });
   const id = String(input?.id || '');
   // 空 ID 明确表示管理员新增；传入不存在的 ID 仍报错，防止误编辑变成重复新增。
   const item = id ? data.items.find((f) => f.id === id) : {
@@ -301,7 +305,7 @@ export function saveFriend(input) {
 export function reviewFriend(id, status) {
   return withFileLock(FRIENDS_FILE, async () => {
     if (!['approved', 'pending', 'rejected'].includes(status)) throw new Error('审核状态无效');
-    const data = getFriends();
+    const data = getFriends({ forUpdate: true });
     const item = data.items.find((f) => f.id === String(id));
     if (!item) throw new Error('友链不存在');
     item.status = status;
@@ -313,7 +317,7 @@ export function reviewFriend(id, status) {
 
 export function deleteFriend(id) {
   return withFileLock(FRIENDS_FILE, async () => {
-    const data = getFriends();
+    const data = getFriends({ forUpdate: true });
     const next = data.items.filter((f) => f.id !== String(id));
     if (next.length === data.items.length) throw new Error('友链不存在');
     data.items = next;
@@ -325,8 +329,8 @@ export function deleteFriend(id) {
 // —— 公告栏 ——
 const ANNOUNCE_FILE = 'announcements.json';
 
-export function getAnnouncements() {
-  const list = readJSON(ANNOUNCE_FILE, []);
+export function getAnnouncements(options) {
+  const list = readJSON(ANNOUNCE_FILE, [], options);
   return (Array.isArray(list) ? list : []).map((a) => ({
     id: String(a?.id || ''),
     title: String(a?.title || '').trim().slice(0, 100),
@@ -341,7 +345,7 @@ export function getAnnouncements() {
 
 export function saveAnnouncement(input) {
   return withFileLock(ANNOUNCE_FILE, async () => {
-  const list = getAnnouncements();
+  const list = getAnnouncements({ forUpdate: true });
   const id = String(input?.id || '');
   const entry = {
     id: id || newId(),
@@ -355,6 +359,7 @@ export function saveAnnouncement(input) {
   };
   if (!entry.title && !entry.content) throw new Error('公告标题或内容至少填一项');
   const idx = list.findIndex((a) => a.id === entry.id);
+  if (id && idx < 0) throw new Error('公告不存在，请刷新后重试');
   if (idx >= 0) list[idx] = entry;
   else list.push(entry);
   await writeJSONAsync(ANNOUNCE_FILE, list);
@@ -364,7 +369,7 @@ export function saveAnnouncement(input) {
 
 export function deleteAnnouncement(id) {
   return withFileLock(ANNOUNCE_FILE, async () => {
-    const list = getAnnouncements();
+    const list = getAnnouncements({ forUpdate: true });
     const next = list.filter((a) => a.id !== String(id));
     if (next.length === list.length) throw new Error('公告不存在');
     await writeJSONAsync(ANNOUNCE_FILE, next);

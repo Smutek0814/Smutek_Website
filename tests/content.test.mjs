@@ -78,3 +78,37 @@ test('无效集合与非法路径使用 400 输入异常，不伪装为服务器
     assert.throws(() => content.getEntry(collection, id), (error) => error.status === 400);
   }
 });
+
+test('等价原路径编辑不误删正文，旧编辑页不能复活已删除的内容', async (t) => {
+  const content = await createFixture(t).importModule('content.mjs');
+  content.saveEntry('posts', '文章', { title: '文章' }, '旧正文');
+  content.saveEntry('posts', '文章', {}, '已更新', '文章.md');
+  assert.equal(content.getEntry('posts', '文章').body.trim(), '已更新');
+  content.deleteEntry('posts', '文章');
+  for (const id of ['文章', '改名']) {
+    assert.throws(() => content.saveEntry('posts', id, { title: '文章' }, '过期正文', '文章'), /原内容不存在/);
+    assert.equal(content.getEntry('posts', id), null);
+  }
+});
+
+test('同毫秒回收同一路径保留两个版本，跨盘删除失败不产生重复副本', async (t) => {
+  const content = await createFixture(t).importModule('content.mjs');
+  t.mock.method(Date, 'now', () => 123456);
+  for (const body of ['一', '二']) {
+    content.saveEntry('posts', '文章', { title: '文章' }, body);
+    content.deleteEntry('posts', '文章');
+  }
+  assert.equal(content.listTrash('posts').length, 2);
+  const entry = content.saveEntry('posts', '文章', { title: '文章' }, '三');
+  const unlink = fs.unlinkSync;
+  t.mock.method(fs, 'unlinkSync', (file) => {
+    if (file === entry.filePath) throw Error('无法移除原件');
+    return unlink(file);
+  });
+  assert.throws(() => content.saveEntry('posts', '新名', {}, '四', '文章'), /无法移除原件/);
+  assert.equal(content.getEntry('posts', '新名'), null);
+  t.mock.method(fs, 'renameSync', () => { throw Object.assign(Error('跨盘'), { code: 'EXDEV' }); });
+  assert.throws(() => content.deleteEntry('posts', '文章'), /无法移除原件/);
+  assert.equal(content.listTrash('posts').length, 2);
+  assert.equal(content.getEntry('posts', '文章').body.trim(), '三');
+});

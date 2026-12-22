@@ -1,4 +1,4 @@
-/* 前后台共用配色契约。参考原色用于弥散光场，交互色单独加深以保证浅色正文对比度。 */
+/* 后台工作台配色契约。公开页面固定暖白陶土，不再加载本文件的配色变量。 */
 html[data-palette='ocean'] { --palette-a:#598bfd; --palette-b:#9ad4cb; --palette-c:#35b3c9; --palette-ink:#2857b7; --palette-night:#aac5ff; }
 html[data-palette='berry'] { --palette-a:#945ffa; --palette-b:#f698b8; --palette-c:#f7dfd9; --palette-ink:#7542bb; --palette-night:#d2b7ff; }
 html[data-palette='apricot'] { --palette-a:#bbade6; --palette-b:#fec96d; --palette-c:#e2adb4; --palette-ink:#755392; --palette-night:#d7c5fa; }
@@ -40,7 +40,7 @@ html[data-palette]:not([data-palette='original'])[data-theme='dark'] {
 }
 /* 色样有可读名称和独立选中标记，颜色本身不承担唯一的信息传达。 */
 .palette-field { border:0; padding:0; margin:24px 0; min-width:0; }
-.palette-field legend,.atlas-console__section-label { font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:12px; }
+.palette-field legend { font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:12px; }
 .palette-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .palette-choice { display:flex; align-items:center; gap:10px; min-height:52px; min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); cursor:pointer; font:inherit; font-size:13px; text-align:left; transition:background .18s,border-color .18s,transform .18s; }
 .palette-choice:first-child { grid-column:1 / -1; }
