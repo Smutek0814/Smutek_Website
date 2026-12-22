@@ -4,11 +4,11 @@
   try {
     if (new URLSearchParams(location.search).get('edit') !== '1') return;
     const root = document.documentElement;
-    root.setAttribute('data-akiro-editing', '');
+    root.setAttribute('data-smutek-editing', '');
     // 编辑包由 Express 提供；开发态由 Astro 的 /admin-assets 代理转发。
     import('/admin-assets/editor/editor.js').catch(() => {
-      root.removeAttribute('data-akiro-editing');
-      console.warn('[akiro] 可视化编辑包加载失败，请确认后台服务正在运行。');
+      root.removeAttribute('data-smutek-editing');
+      console.warn('[smutek] 可视化编辑包加载失败，请确认后台服务正在运行。');
     });
   } catch {
     /* 引导失败不影响正常浏览 */

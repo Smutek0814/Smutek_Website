@@ -33,7 +33,7 @@ const contentHtml = String(
     </a>
 
     <header class="article__header" data-animate {...itemAttrs('projects', project.slug)}>
-      <button type="button" class="akiro-add-inline" data-akiro-content-edit="projects" data-akiro-content-id={project.slug}>编辑项目</button>
+      <button type="button" class="smutek-add-inline" data-smutek-content-edit="projects" data-smutek-content-id={project.slug}>编辑项目</button>
       <div class="post-meta">
         {project.status && <span>{project.status}</span>}
         {project.tech.length > 0 && <span>{project.tech.join(' · ')}</span>}

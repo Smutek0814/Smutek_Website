@@ -80,7 +80,7 @@ export async function analyzeProjectRepository(repositoryUrl, { fetchImpl = fetc
   const apiKey = readKey();
   if (!apiKey) throw new Error('请先保存 DeepSeek API 密钥');
   const base = `https://api.github.com/repos/${repo.owner}/${repo.name}`;
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'Akiro-Project-Assistant' };
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'Smutek-Project-Assistant' };
   const metadata = await requestJSON(base, { headers }, fetchImpl);
   const readme = await requestJSON(`${base}/readme`, { headers }, fetchImpl, { maxBytes: 300000, allowMissing: true });
   const source = {

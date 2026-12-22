@@ -27,7 +27,7 @@ export function mountComments(root, { url = location.pathname, onCount } = {}) {
   const form = root.querySelector('form');
   const textarea = form.elements.namedItem('comment');
   const nick = form.elements.namedItem('nick');
-  try { nick.value = localStorage.getItem('akiro-comment-nick') || ''; } catch {}
+  try { nick.value = localStorage.getItem('smutek-comment-nick') || ''; } catch {}
   const status = root.querySelector('.ac-feedback');
   const say = (message, error = false) => { status.textContent = message; status.classList.toggle('is-error', error); };
   const request = async (endpoint, body) => {
@@ -69,7 +69,7 @@ export function mountComments(root, { url = location.pathname, onCount } = {}) {
       try { if (navigator.userAgentData?.getHighEntropyValues) hints = await navigator.userAgentData.getHighEntropyValues(['platform', 'platformVersion']); } catch {}
       await request('', { url, nick: nick.value, mail: form.elements.namedItem('mail').value, comment: textarea.value, pid: replyId,
         website: form.elements.namedItem('website').value, token: await token(), hints });
-      try { localStorage.setItem('akiro-comment-nick', nick.value); } catch {}
+      try { localStorage.setItem('smutek-comment-nick', nick.value); } catch {}
       textarea.value = ''; clearReply(); root.querySelector('.ac-preview').hidden = true; root.querySelector('[data-preview]').setAttribute('aria-pressed', 'false'); page = 1; order = 'newest'; root.querySelector('[data-order]').value = order;
       await load(); say('评论已发布，谢谢你的分享。');
       if (returnY !== null) { window.scrollTo({ top: returnY, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); returnY = null; }

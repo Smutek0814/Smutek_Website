@@ -91,7 +91,7 @@ try {
   assert.equal(await nav.getAttribute('data-liquid-ready'), null, '不再初始化液态玻璃材质');
   assert.equal(await page.locator('.atlas-nav__glass, .atlas-nav__light').count(), 0, '导航内的玻璃背景层应已删除');
   assert.equal(await page.locator('.nav-button__glass, .nav-button__light').count(), 0, '不再给 7 个链接 + 3 个工具按钮注入玻璃面');
-  assert.equal(await page.locator('#akiro-nav-refraction').count(), 1, '折射滤镜定义保留，供后续材质回收');
+  assert.equal(await page.locator('#smutek-nav-refraction').count(), 1, '折射滤镜定义保留，供后续材质回收');
   console.log('✓ 液态玻璃已下线，折射滤镜定义按方案保留');
 
   // 滚动紧凑态：向下滚动进入 data-compact，高度 72→56，标签平滑收起、只留图标，底色变实。

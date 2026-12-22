@@ -26,8 +26,8 @@ test('managed duplicates are identified by repository even with different primar
 });
 
 test('GitHub、后台和静态项目按同一仓库去重，保留详情与零星标', () => {
-  const config={ githubUser:'Akiro0814', projectOverrides:{}, projectGroups:[{title:'资源',items:[{title:'重复',href:'https://github.com/akiro0814/StudyTrack.git'}]}] };
-  const repos=[{name:'StudyTrack',html_url:'https://github.com/Akiro0814/StudyTrack',stargazers_count:22,language:'Kotlin'}, {name:'New',html_url:'https://github.com/Akiro0814/New',stargazers_count:0}, {name:'Fork',html_url:'https://github.com/Akiro0814/Fork',fork:true}];
+  const config={ githubUser:'Smutek0814', projectOverrides:{}, projectGroups:[{title:'资源',items:[{title:'重复',href:'https://github.com/smutek0814/StudyTrack.git'}]}] };
+  const repos=[{name:'StudyTrack',html_url:'https://github.com/Smutek0814/StudyTrack',stargazers_count:22,language:'Kotlin'}, {name:'New',html_url:'https://github.com/Smutek0814/New',stargazers_count:0}, {name:'Fork',html_url:'https://github.com/Smutek0814/Fork',fork:true}];
   const managed=[{slug:'study',title:'学迹',links:[{url:repos[0].html_url}],tech:['Kotlin','Room'],cover:'/uploads/study.png',subtitle:'学习记录'}, {slug:'local',title:'本地项目',links:[],tech:[]}];
   const result=buildProjectCatalog({config,repos,managed});
   const items=result.groups.flatMap((group)=>group.items);

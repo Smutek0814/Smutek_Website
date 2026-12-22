@@ -16,7 +16,7 @@ test('构建版本名称支持文字数字，留空使用自动名称，拒绝�
 });
 
 test('名称仅作为元数据保存，旧版本与损坏文件回退到内部标识', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'akiro-release-label-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smutek-release-label-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   assert.equal(readReleaseLabel(dir, 'stamp'), 'stamp');
   writeReleaseLabel(dir, '秋日2026 / V2');

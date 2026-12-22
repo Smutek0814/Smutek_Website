@@ -41,7 +41,7 @@ try {
   await tab.goto(base, { waitUntil: 'networkidle' });
   assert.equal(await tab.locator('dialog').evaluate((el) => el.open), false, '同会话新标签页不能重复弹出');
   const cookies = await context.cookies();
-  assert.equal(cookies.find((c) => c.name === 'akiro_announcement_session').expires, -1, '公告标记必须是会话 Cookie');
+  assert.equal(cookies.find((c) => c.name === 'smutek_announcement_session').expires, -1, '公告标记必须是会话 Cookie');
   assert.equal(await page.locator('html').evaluate((el) => el.classList.contains('has-announcement')), false);
   await context.close();
   const fresh = await browser.newContext();
@@ -54,7 +54,7 @@ try {
     const retry = await browser.newContext();
     const p = await retry.newPage();
     await p.goto(base, { waitUntil: 'networkidle' });
-    assert.equal((await retry.cookies()).some((c) => c.name === 'akiro_announcement_session'), false);
+    assert.equal((await retry.cookies()).some((c) => c.name === 'smutek_announcement_session'), false);
     mode = 'normal';
     await p.reload();
     await p.locator('dialog[open]').waitFor();

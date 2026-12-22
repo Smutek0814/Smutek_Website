@@ -34,7 +34,7 @@ try {
   assert.equal(await page.locator('.nav-button__glass, .nav-button__light').count(), 0, '液态玻璃按钮已下线');
   await page.evaluate(() => {
     window.persistedNavigation=document.querySelector('[data-site-header]');
-    window.persistedFilter=document.getElementById('akiro-nav-refraction');
+    window.persistedFilter=document.getElementById('smutek-nav-refraction');
     window.routeSamples = []; window.routeWork = [];
     new PerformanceObserver((list) => window.routeWork.push(...list.getEntries().map((entry) => entry.duration))).observe({ type: 'longtask', buffered: true });
     let started;
@@ -48,10 +48,10 @@ try {
     await page.waitForFunction((before) => window.routeSamples.length > before, count);
     await page.waitForTimeout(500);
   }
-  console.log('换页采样(ms)：', JSON.stringify(await page.evaluate(() => ({ routes: window.routeSamples.map(Math.round), longTasks: window.routeWork.map(Math.round), detached: window.__akiroMotion.detached }))));
+  console.log('换页采样(ms)：', JSON.stringify(await page.evaluate(() => ({ routes: window.routeSamples.map(Math.round), longTasks: window.routeWork.map(Math.round), detached: window.__smutekMotion.detached }))));
   if (process.env.REFINEMENT_BASELINE === '1') process.exitCode = 0;
   else {
-    assert.equal(await page.evaluate(()=>window.persistedNavigation===document.querySelector('[data-site-header]')&&window.persistedFilter===document.getElementById('akiro-nav-refraction')),true,'换页复用导航及滤镜节点，不反复销毁材质');
+    assert.equal(await page.evaluate(()=>window.persistedNavigation===document.querySelector('[data-site-header]')&&window.persistedFilter===document.getElementById('smutek-nav-refraction')),true,'换页复用导航及滤镜节点，不反复销毁材质');
     await page.goto(`${base}/nav/`, { waitUntil: 'networkidle' });
     for (const width of [1440, 900, 390]) {
       await page.setViewportSize({ width, height: 960 });

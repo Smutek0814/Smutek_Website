@@ -186,3 +186,18 @@ test('评论地址中文展示与 SMTP、站长推送使用同一安全解码结
   assert.equal(transportOptions.service, undefined, '填写 SMTP 主机后应使用显式参数，不被预设服务覆盖');
   assert.equal(transportOptions.secure, false); assert.equal(transportOptions.requireTLS, true);
 });
+
+test('站点改名后仍识别旧前缀的评论导入标志', async (t) => {
+  const fixture = createFixture(t);
+  const { readLegacyComments } = await fixture.importModule('comment-migration.mjs');
+  const dir = path.join(fixture.root, 'data');
+  const legacy = path.join(dir, 'twikoo');
+  fs.mkdirSync(legacy, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'comments.json'), JSON.stringify([{ id: 'removed', comment: '已删除' }]));
+  for (const key of ['PREVIOUS_LEGACY_IMPORTED', 'SMUTEK_LEGACY_IMPORTED']) {
+    fs.writeFileSync(path.join(legacy, 'db.json'), JSON.stringify({
+      collections: [{ name: 'config', data: [{ [key]: true }] }],
+    }));
+    assert.deepEqual(readLegacyComments(dir, legacy).items, []);
+  }
+});

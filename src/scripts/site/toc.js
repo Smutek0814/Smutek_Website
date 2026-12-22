@@ -45,7 +45,7 @@ export function initToc(signal) {
         heading.focus({ preventScroll:true });
         setActive(link);
       };
-      const request = new CustomEvent('akiro:scroll-to', { cancelable:true, detail:{ top, reduced, onComplete:focus } });
+      const request = new CustomEvent('smutek:scroll-to', { cancelable:true, detail:{ top, reduced, onComplete:focus } });
       window.dispatchEvent(request);
       // 页面滚动器存在时由它同步内部目标，防止锚点刚跳过去又被旧惯性拉回。
       if (!request.defaultPrevented) {

@@ -466,7 +466,7 @@ app.post('/api/login', requireCsrf, wrap(async (req, res) => {
 
   // 勾选「记住登录状态」时签发 30 分钟免密令牌（默认勾选）。
   const remember = req.body?.remember === true || req.body?.remember === 'on';
-  const user = process.env.ADMIN_USER || 'Akiro';
+  const user = process.env.ADMIN_USER || 'Smutek';
   const rememberToken = remember ? issueRememberToken(user) : null;
 
   // 登录时轮换 session id 以防止会话固定攻击，然后存储身份信息。

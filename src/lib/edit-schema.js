@@ -1,5 +1,5 @@
 // 前后台共享的可编辑字段契约。
-// 前台用 editAttrs() 把路径写进 data-akiro-edit，后台编辑层用同一份 schema
+// 前台用 editAttrs() 把路径写进 data-smutek-edit，后台编辑层用同一份 schema
 // 生成表单并校验路径；新增可编辑字段必须从这里声明，避免标注与表单漂移。
 import { PRESENTATION_FIELDS } from './presentation.js';
 

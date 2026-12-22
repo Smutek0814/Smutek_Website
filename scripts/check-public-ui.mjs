@@ -145,7 +145,7 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-style'), 'life');
   assert.equal(await page.locator('.pin-spacer [data-rail]').count(), 0);
   await page.waitForTimeout(500);
-  assert.equal(await page.evaluate(() => window.__akiroMotion?.detached), 0, 'No ScrollTrigger may retain a detached page element');
+  assert.equal(await page.evaluate(() => window.__smutekMotion?.detached), 0, 'No ScrollTrigger may retain a detached page element');
   const taxonomy = await page.locator('a[href]').evaluateAll((links) => {
     const hrefs = links.map((el) => el.getAttribute('href'));
     return ['tags', 'categories'].map((type) => hrefs.find((href) => href.startsWith(`/${type}/`))).filter(Boolean);
@@ -216,9 +216,9 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.locator('.atlas-hero').waitFor();
-  assert.equal(await page.evaluate(() => window.__akiroMotion?.reduced), true);
-  assert.equal(await page.evaluate(() => window.__akiroMotion?.triggers), 0, 'Reduced motion disables all Spring ScrollTriggers');
-  assert.equal(await page.evaluate(() => window.__akiroMotion?.smooth), false, 'Reduced motion disables smooth scrolling');
+  assert.equal(await page.evaluate(() => window.__smutekMotion?.reduced), true);
+  assert.equal(await page.evaluate(() => window.__smutekMotion?.triggers), 0, 'Reduced motion disables all Spring ScrollTriggers');
+  assert.equal(await page.evaluate(() => window.__smutekMotion?.smooth), false, 'Reduced motion disables smooth scrolling');
   assert.equal(await page.locator('.pin-spacer [data-rail]').count(), 0,
     'Reduced motion must disable the pinned horizontal rail');
   const continuousWaves = await page.locator('.atlas-waves').evaluate((el) => el.getAnimations({ subtree: true })

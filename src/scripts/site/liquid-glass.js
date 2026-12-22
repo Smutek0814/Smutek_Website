@@ -7,14 +7,14 @@ import { initGlassButtons } from './glass-buttons.js';
 
 export function initLiquidGlass(signal) {
   const nav = document.querySelector('[data-site-header]');
-  const filter = document.getElementById('akiro-nav-refraction');
+  const filter = document.getElementById('smutek-nav-refraction');
   const image = filter?.querySelector('feImage');
   const surface = nav?.querySelector('.atlas-nav__glass');
   if (!nav || !filter || !image || !surface) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const opaque = matchMedia('(prefers-reduced-transparency: reduce)');
   const fine = matchMedia('(hover:hover) and (pointer:fine)');
-  const supported = CSS.supports('backdrop-filter', 'url("#akiro-nav-refraction") blur(1px)');
+  const supported = CSS.supports('backdrop-filter', 'url("#smutek-nav-refraction") blur(1px)');
   let frame = 0, lightFrame = 0, animation, signature = '';
   let light = { x: 50, y: 0 };
   const release = () => {

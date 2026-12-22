@@ -41,5 +41,5 @@ export function renderPresentationFields(value, esc, { heroControls = {}, backgr
 
     <section class="card" data-content-group="footer"><h2 class="card__title">页脚 · 主句</h2>${PRESENTATION_FIELDS.filter((item) => item[0] === 'footerQuote').map(field).join('')}</section>
     ${group('home', '首页 · 分区文案', '按前台从上到下排列，可分别编辑每个区域的文字和显示设置')}
-    <section class="card presentation-preview" data-content-group="home" aria-label="首页文案预览"><span>填写结果预览（非设置项）· 实际布局以前台为准</span><strong data-profile-preview="author">${esc(presentation.author || 'Akiro')}</strong><p data-profile-preview="writingTitle">${esc(presentation.writingTitle)}</p><small data-profile-preview="quoteText">${esc(presentation.quoteText)}</small></section>`;
+    <section class="card presentation-preview" data-content-group="home" aria-label="首页文案预览"><span>填写结果预览（非设置项）· 实际布局以前台为准</span><strong data-profile-preview="author">${esc(presentation.author || 'Smutek')}</strong><p data-profile-preview="writingTitle">${esc(presentation.writingTitle)}</p><small data-profile-preview="quoteText">${esc(presentation.quoteText)}</small></section>`;
 }

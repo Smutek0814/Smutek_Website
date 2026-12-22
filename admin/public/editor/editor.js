@@ -1,5 +1,5 @@
 // 前台可视化编辑层。只在 ?edit=1 且管理员会话有效时由 BaseLayout 引导加载。
-// 页面上的可编辑位置通过 data-akiro-edit / data-akiro-item / data-akiro-section
+// 页面上的可编辑位置通过 data-smutek-edit / data-smutek-item / data-smutek-section
 // 标注；字段契约来自 /admin-assets/shared/edit-schema.js（与前台构建共用）。
 import {
   EDIT_SECTIONS,
@@ -85,9 +85,9 @@ let itemDeleteBtn;
 let toastEl;
 
 function loadStyles() {
-  if (document.getElementById('akiro-editor-style')) return;
+  if (document.getElementById('smutek-editor-style')) return;
   const link = document.createElement('link');
-  link.id = 'akiro-editor-style';
+  link.id = 'smutek-editor-style';
   link.rel = 'stylesheet';
   link.href = '/admin-assets/editor/editor.css';
   document.head.append(link);
@@ -113,10 +113,10 @@ function markSaved(message = '已保存，发布后全站生效') {
 }
 
 function buildShell() {
-  toolbar = make('div', 'akiro-toolbar');
+  toolbar = make('div', 'smutek-toolbar');
   toolbar.setAttribute('role', 'toolbar');
   toolbar.setAttribute('aria-label', '可视化编辑');
-  statusEl = make('span', 'akiro-toolbar__status', '编辑模式');
+  statusEl = make('span', 'smutek-toolbar__status', '编辑模式');
   toolbar.append(statusEl);
   toolbar.append(button('站点设置', () => openSettingsPanel(), 'settings'));
   toolbar.append(button('公告', () => openRecordList('announcements'), 'announcements'));
@@ -133,12 +133,12 @@ function buildShell() {
   toolbar.append(admin);
   document.body.append(toolbar);
 
-  outline = make('div', 'akiro-outline');
-  outlineLabel = make('span', 'akiro-outline__label');
+  outline = make('div', 'smutek-outline');
+  outlineLabel = make('span', 'smutek-outline__label');
   outline.append(outlineLabel);
   document.body.append(outline);
 
-  itemBar = make('div', 'akiro-item-bar');
+  itemBar = make('div', 'smutek-item-bar');
   itemEditBtn = make('button', null, '编辑');
   itemEditBtn.type = 'button';
   itemEditBtn.dataset.itemAction = 'edit';
@@ -148,7 +148,7 @@ function buildShell() {
   itemBar.append(itemEditBtn, itemDeleteBtn);
   document.body.append(itemBar);
 
-  toastEl = make('div', 'akiro-toast');
+  toastEl = make('div', 'smutek-toast');
   toastEl.setAttribute('role', 'status');
   toastEl.setAttribute('aria-live', 'polite');
   document.body.append(toastEl);
@@ -183,8 +183,8 @@ function withEdit(href) {
 }
 
 function showLoginHint() {
-  if ($('.akiro-login-hint')) return;
-  const hint = make('div', 'akiro-login-hint');
+  if ($('.smutek-login-hint')) return;
+  const hint = make('div', 'smutek-login-hint');
   hint.append(make('span', null, '登录后台后可可视化编辑'));
   const link = make('a', null, '去登录');
   link.href = '/admin/login';
@@ -195,48 +195,48 @@ function showLoginHint() {
 function handleClick(event) {
   const target = event.target;
   if (!(target instanceof Element)) return;
-  if (target.closest('.akiro-panel, .akiro-toolbar, .akiro-item-bar, .akiro-toast, .akiro-login-hint, .akiro-section-handle')) return;
+  if (target.closest('.smutek-panel, .smutek-toolbar, .smutek-item-bar, .smutek-toast, .smutek-login-hint, .smutek-section-handle')) return;
 
-  const add = target.closest('[data-akiro-add]');
+  const add = target.closest('[data-smutek-add]');
   if (add) {
     event.preventDefault();
     event.stopPropagation();
-    addItem(add.getAttribute('data-akiro-add'));
+    addItem(add.getAttribute('data-smutek-add'));
     return;
   }
 
   // 页面内联的「管理友链 / 管理网址」入口：打开记录列表，而不是新增表单。
-  const recordList = target.closest('[data-akiro-record-list]');
+  const recordList = target.closest('[data-smutek-record-list]');
   if (recordList) {
     event.preventDefault();
     event.stopPropagation();
-    openRecordList(recordList.getAttribute('data-akiro-record-list'));
+    openRecordList(recordList.getAttribute('data-smutek-record-list'));
     return;
   }
 
-  const contentEdit = target.closest('[data-akiro-content-edit]');
+  const contentEdit = target.closest('[data-smutek-content-edit]');
   if (contentEdit) {
     event.preventDefault();
     event.stopPropagation();
     openContentAction(
-      contentEdit.getAttribute('data-akiro-content-edit'),
-      contentEdit.getAttribute('data-akiro-content-id') || '',
-      contentEdit.getAttribute('data-akiro-content-action') || 'edit',
+      contentEdit.getAttribute('data-smutek-content-edit'),
+      contentEdit.getAttribute('data-smutek-content-id') || '',
+      contentEdit.getAttribute('data-smutek-content-action') || 'edit',
     );
     return;
   }
 
-  const field = target.closest('[data-akiro-edit]');
+  const field = target.closest('[data-smutek-edit]');
   if (field) {
     event.preventDefault();
     event.stopPropagation();
-    openField(field.getAttribute('data-akiro-edit'));
+    openField(field.getAttribute('data-smutek-edit'));
     return;
   }
 
-  const item = target.closest('[data-akiro-item]');
+  const item = target.closest('[data-smutek-item]');
   if (item) {
-    const parsed = splitItemKey(item.getAttribute('data-akiro-item'));
+    const parsed = splitItemKey(item.getAttribute('data-smutek-item'));
     if (parsed) {
       event.preventDefault();
       event.stopPropagation();
@@ -294,20 +294,20 @@ function showItemBar(element) {
 function handlePointerMove(event) {
   const target = event.target;
   if (!(target instanceof Element)) return;
-  if (target.closest('.akiro-toolbar, .akiro-panel, .akiro-item-bar, .akiro-toast, .akiro-login-hint')) return;
+  if (target.closest('.smutek-toolbar, .smutek-panel, .smutek-item-bar, .smutek-toast, .smutek-login-hint')) return;
 
-  const field = target.closest('[data-akiro-edit]');
+  const field = target.closest('[data-smutek-edit]');
   if (field) {
-    const meta = getEditField(field.getAttribute('data-akiro-edit'));
+    const meta = getEditField(field.getAttribute('data-smutek-edit'));
     showOutline(field, meta?.label || '可编辑字段');
     state.hoverItem = null;
     hideItemBar();
     return;
   }
 
-  const item = target.closest('[data-akiro-item]');
+  const item = target.closest('[data-smutek-item]');
   if (item) {
-    const parsed = splitItemKey(item.getAttribute('data-akiro-item'));
+    const parsed = splitItemKey(item.getAttribute('data-smutek-item'));
     if (parsed) {
       const scope = getItemScope(parsed.scope);
       showOutline(item, scope?.label || '条目');
@@ -322,31 +322,31 @@ function handlePointerMove(event) {
 
 function openPanel({ title, subtitle, build, save, actions = [] }) {
   if (!closePanel()) return;
-  const panel = make('aside', 'akiro-panel');
+  const panel = make('aside', 'smutek-panel');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', title);
 
-  const head = make('div', 'akiro-panel__head');
+  const head = make('div', 'smutek-panel__head');
   const titleBox = make('div');
-  titleBox.append(make('h2', 'akiro-panel__title', title));
-  if (subtitle) titleBox.append(make('p', 'akiro-panel__subtitle', subtitle));
-  const close = make('button', 'akiro-panel__close', '×');
+  titleBox.append(make('h2', 'smutek-panel__title', title));
+  if (subtitle) titleBox.append(make('p', 'smutek-panel__subtitle', subtitle));
+  const close = make('button', 'smutek-panel__close', '×');
   close.type = 'button';
   close.setAttribute('aria-label', '关闭编辑面板');
   close.addEventListener('click', () => closePanel());
   head.append(titleBox, close);
 
-  const body = make('div', 'akiro-panel__body');
-  const foot = make('div', 'akiro-panel__foot');
-  const error = make('span', 'akiro-panel__error');
-  const cancel = make('button', 'akiro-btn', save ? '取消' : '关闭');
+  const body = make('div', 'smutek-panel__body');
+  const foot = make('div', 'smutek-panel__foot');
+  const error = make('span', 'smutek-panel__error');
+  const cancel = make('button', 'smutek-btn', save ? '取消' : '关闭');
   cancel.type = 'button';
   cancel.addEventListener('click', () => closePanel());
   foot.append(error, ...actions, cancel);
 
   let saveBtn = null;
   if (save) {
-    saveBtn = make('button', 'akiro-btn akiro-btn--primary', '保存');
+    saveBtn = make('button', 'smutek-btn smutek-btn--primary', '保存');
     saveBtn.type = 'button';
     foot.append(saveBtn);
   }
@@ -389,7 +389,7 @@ function openPanel({ title, subtitle, build, save, actions = [] }) {
   }
 
   setTimeout(() => {
-    panel.querySelector('.akiro-panel__body input, .akiro-panel__body textarea, .akiro-panel__body select')?.focus();
+    panel.querySelector('.smutek-panel__body input, .smutek-panel__body textarea, .smutek-panel__body select')?.focus();
   }, 0);
 }
 
@@ -421,7 +421,7 @@ function fromLocalDateTime(value) {
 function fieldControl(field, value, onChange) {
   if (field.type === 'records') return recordsControl(field, value, onChange);
 
-  const wrap = make('label', 'akiro-field');
+  const wrap = make('label', 'smutek-field');
   wrap.append(make('span', null, field.label || field.key));
 
   if (field.type === 'boolean') {
@@ -486,7 +486,7 @@ function fieldControl(field, value, onChange) {
     input.addEventListener('input', () => onChange(input.value));
     wrap.append(input);
     if (field.type === 'html-limited') {
-      wrap.append(make('p', 'akiro-field__hint', '支持少量 HTML（a / em / strong），保存时由服务端净化。'));
+      wrap.append(make('p', 'smutek-field__hint', '支持少量 HTML（a / em / strong），保存时由服务端净化。'));
     }
     return wrap;
   }
@@ -530,9 +530,9 @@ function fieldControl(field, value, onChange) {
 }
 
 function recordsControl(field, value, onChange) {
-  const wrap = make('div', 'akiro-records');
+  const wrap = make('div', 'smutek-records');
   const rows = Array.isArray(value) ? value.map((item) => ({ ...item })) : [];
-  const list = make('div', 'akiro-records');
+  const list = make('div', 'smutek-records');
 
   const emit = () => {
     onChange(rows.map((row) => ({ ...row })));
@@ -542,9 +542,9 @@ function recordsControl(field, value, onChange) {
   const render = () => {
     list.replaceChildren();
     rows.forEach((row, index) => {
-      const card = make('div', 'akiro-record');
+      const card = make('div', 'smutek-record');
       for (const sub of field.fields || []) {
-        const line = make('div', 'akiro-record__row');
+        const line = make('div', 'smutek-record__row');
         const input = document.createElement('input');
         input.type = 'text';
         input.placeholder = sub.label || sub.key;
@@ -556,7 +556,7 @@ function recordsControl(field, value, onChange) {
         line.append(input);
         card.append(line);
       }
-      const tools = make('div', 'akiro-record__tools');
+      const tools = make('div', 'smutek-record__tools');
       const up = make('button', null, '↑');
       up.type = 'button';
       up.disabled = index === 0;
@@ -587,11 +587,11 @@ function recordsControl(field, value, onChange) {
       card.append(tools);
       list.append(card);
     });
-    if (!rows.length) list.append(make('p', 'akiro-field__hint', '暂无条目。'));
+    if (!rows.length) list.append(make('p', 'smutek-field__hint', '暂无条目。'));
   };
   render();
 
-  const add = make('button', 'akiro-btn', '+ 添加');
+  const add = make('button', 'smutek-btn', '+ 添加');
   add.type = 'button';
   add.addEventListener('click', () => {
     const blank = {};
@@ -624,7 +624,7 @@ async function ensureProfile() {
 
 function applyField(field, value) {
   const path = `${field.scope}.${field.key}`;
-  const nodes = $$(`[data-akiro-edit="${path}"]`);
+  const nodes = $$(`[data-smutek-edit="${path}"]`);
   if (field.type === 'text' || field.type === 'html-limited') {
     nodes.forEach((node) => {
       // html-limited 已在服务端按白名单净化，可安全写回富文本。
@@ -784,7 +784,7 @@ async function openSettingsPanel() {
 
 async function openSectionPanel(section) {
   if (!(await ensureProfile())) return;
-  const id = section.getAttribute('data-akiro-section');
+  const id = section.getAttribute('data-smutek-section');
   const config = EDIT_SECTIONS[id];
   if (!config) return;
   const toggleField = config.toggle ? getEditField(config.toggle) : null;
@@ -821,9 +821,9 @@ async function openSectionPanel(section) {
 }
 
 function decorateSections(root = document) {
-  for (const section of $$('[data-akiro-section]', root)) {
-    if (section.querySelector(':scope > .akiro-section-handle')) continue;
-    const handle = make('button', 'akiro-section-handle', '⋯ 区块');
+  for (const section of $$('[data-smutek-section]', root)) {
+    if (section.querySelector(':scope > .smutek-section-handle')) continue;
+    const handle = make('button', 'smutek-section-handle', '⋯ 区块');
     handle.type = 'button';
     handle.addEventListener('click', (event) => {
       event.preventDefault();
@@ -897,8 +897,8 @@ function addItem(scopeName) {
 }
 
 function removeItemElement(scopeName, id) {
-  for (const node of $$('[data-akiro-item]')) {
-    if (node.getAttribute('data-akiro-item') === `${scopeName}:${id}`) node.remove();
+  for (const node of $$('[data-smutek-item]')) {
+    if (node.getAttribute('data-smutek-item') === `${scopeName}:${id}`) node.remove();
   }
 }
 
@@ -959,7 +959,7 @@ async function openRecordList(scopeName) {
       title: `${scope.label}管理`,
       subtitle: scope.api.list,
       build: (body) => {
-        const add = make('button', 'akiro-btn', '+ 新增');
+        const add = make('button', 'smutek-btn', '+ 新增');
         add.type = 'button';
         add.style.marginBottom = '12px';
         add.addEventListener('click', () => {
@@ -968,13 +968,13 @@ async function openRecordList(scopeName) {
         });
         body.append(add);
         if (!items.length) {
-          body.append(make('p', 'akiro-field__hint', '暂无条目。'));
+          body.append(make('p', 'smutek-field__hint', '暂无条目。'));
           return;
         }
-        const list = make('div', 'akiro-list');
+        const list = make('div', 'smutek-list');
         for (const item of items) {
           const id = recordId(scopeName, item);
-          const row = make('div', 'akiro-list__item');
+          const row = make('div', 'smutek-list__item');
           row.append(make('strong', null, recordLabel(scopeName, item)));
           if (scopeName === 'friends') row.append(make('small', null, item.status || ''));
           const edit = make('button', null, '编辑');
@@ -1026,10 +1026,10 @@ async function openRecordEditor(scopeName, id) {
 
   const actions = [];
   if (scopeName === 'friends' && original && scope.api.review) {
-    const approve = make('button', 'akiro-btn', '通过');
+    const approve = make('button', 'smutek-btn', '通过');
     approve.type = 'button';
     approve.addEventListener('click', () => reviewFriend(original.id, 'approved'));
-    const reject = make('button', 'akiro-btn', '拒绝');
+    const reject = make('button', 'smutek-btn', '拒绝');
     reject.type = 'button';
     reject.addEventListener('click', () => reviewFriend(original.id, 'rejected'));
     actions.push(approve, reject);
@@ -1186,7 +1186,7 @@ async function init() {
       setStatus('编辑模式');
     }
   } catch {
-    document.documentElement.removeAttribute('data-akiro-editing');
+    document.documentElement.removeAttribute('data-smutek-editing');
     showLoginHint();
   }
 }

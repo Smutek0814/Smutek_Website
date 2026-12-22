@@ -7,7 +7,7 @@ import { readWallpapers } from '../src/lib/wallpapers.mjs';
 import { chooseWallpaper, initWallpapers } from '../src/scripts/site/wallpapers.js';
 
 test('壁纸仅扫描普通图片文件，编码中文和特殊文件名，不遍历子目录或链接', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'akiro-wallpapers-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'smutek-wallpapers-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'public', 'wallpapers');
   fs.mkdirSync(dir, { recursive: true });
@@ -23,7 +23,7 @@ test('壁纸仅扫描普通图片文件，编码中文和特殊文件名，不�
 });
 
 test('壁纸目录本身是 junction 或符号链接时不扫描外部文件', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'akiro-wallpapers-link-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'smutek-wallpapers-link-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'public'));
   fs.mkdirSync(path.join(root, 'outside'));

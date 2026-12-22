@@ -23,7 +23,7 @@
 <script>
   // 公告为运行时数据：所有有效公告都可访问，逐条关闭不会误删其他公告。
   let controller: AbortController | undefined;
-  const sessionKey = 'akiro_announcement_session';
+  const sessionKey = 'smutek_announcement_session';
   // Cookie 不设置 Max-Age/Expires，由浏览器维护会话生命周期；恢复上次会话
   // 的浏览器也可能恢复会话 Cookie。禁用 Cookie 时退化为当前文档生命周期记忆。
   let shownInDocument = false;
@@ -31,7 +31,7 @@
 
   const initAnnounce = () => {
     // 可视化编辑时公告浮层会遮住正在调整的页面，直接跳过。
-    if (document.documentElement.hasAttribute('data-akiro-editing')) return;
+    if (document.documentElement.hasAttribute('data-smutek-editing')) return;
     const bar = document.querySelector<HTMLDialogElement>('[data-announce]');
     if (!bar || bar.dataset.ready === '1' || hasShown()) return;
     bar.dataset.ready = '1';
@@ -43,7 +43,7 @@
     const closeBtn = bar.querySelector<HTMLButtonElement>('[data-announce-close]');
     const unlock = () => {
       document.documentElement.classList.remove('has-announcement');
-      window.dispatchEvent(new CustomEvent('akiro:modal', { detail:false }));
+      window.dispatchEvent(new CustomEvent('smutek:modal', { detail:false }));
     };
     const closeModal = () => { if (bar.open) bar.close(); bar.hidden = true; unlock(); };
     bar.addEventListener('close', unlock, { signal });
@@ -80,7 +80,7 @@
           if (!bar.open) {
             bar.showModal();
             document.documentElement.classList.add('has-announcement');
-            window.dispatchEvent(new CustomEvent('akiro:modal', { detail:true }));
+            window.dispatchEvent(new CustomEvent('smutek:modal', { detail:true }));
             closeBtn?.focus({ preventScroll:true });
           }
           if (item.title) {
@@ -111,7 +111,7 @@
           }
         };
         // 同源标签同时载入时串行领取展示机会；旧浏览器仍可依靠 Cookie 去重。
-        if (navigator.locks) await navigator.locks.request('akiro:announcement', showOnce);
+        if (navigator.locks) await navigator.locks.request('smutek:announcement', showOnce);
         else showOnce();
         if (!bar.open) return;
         for (const [selector, delta] of [['[data-announce-prev]', -1], ['[data-announce-next]', 1]] as const) {

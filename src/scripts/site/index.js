@@ -27,7 +27,7 @@ let navigationController;
 
 // 可视化编辑态：整页加载时由内联引导写入。编辑态下跳过平滑滚动、GSAP 入场、
 // 横轨 pin 与访问打点，避免动效改写点击目标或污染统计。
-const isEditing = () => document.documentElement.hasAttribute('data-akiro-editing');
+const isEditing = () => document.documentElement.hasAttribute('data-smutek-editing');
 
 // 齐顶磨砂栏的滚动态：滚过 8px 底色变实（data-scrolled）；向下滚动时不再整条隐藏，
 // 而是收成仅图标矮栏（data-compact，72px → 56px），向上滚恢复图标+文字。
@@ -76,7 +76,7 @@ const initNavScroll = (nav, signal) => {
   }, { signal });
   nav.addEventListener('keydown', () => nav.removeAttribute('data-compact'), { signal });
   // 公告等原生弹窗打开时也钉住完整态，避免弹窗背后的导航处于无标签状态。
-  window.addEventListener('akiro:modal', (event) => {
+  window.addEventListener('smutek:modal', (event) => {
     const open = Boolean(event.detail);
     nav.toggleAttribute('data-menu-open', open);
     if (open) nav.removeAttribute('data-compact');
@@ -100,7 +100,7 @@ const initPage = () => {
   initProgress(signal);
   initToc(signal);
   // 编辑态保持首屏背景与项目卡片的服务端快照：壁纸轮播会替换可编辑节点，
-  // 项目目录的数据刷新会重绘卡片并丢掉 data-akiro-item 标注。
+  // 项目目录的数据刷新会重绘卡片并丢掉 data-smutek-item 标注。
   if (!isEditing()) initWallpapers(signal);
   const nav = document.querySelector('[data-site-header]');
   if (nav !== navigationNode) {

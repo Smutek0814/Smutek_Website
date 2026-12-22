@@ -12,7 +12,7 @@ export async function deliverCommentNotifications(comment, recipients, config = 
     const transport = createTransport({ host: config.SMTP_HOST || undefined, service: config.SMTP_HOST ? undefined : config.SMTP_SERVICE || undefined,
       port: Number(config.SMTP_PORT) || 465, secure, requireTLS: !secure,
       auth: { user: config.SMTP_USER, pass: config.SMTP_PASS }, connectionTimeout: 10000, socketTimeout: 15000 });
-    try { await transport.sendMail({ from: { name: config.SENDER_NAME || config.SITE_NAME || 'Akiro 评论', address: config.SENDER_EMAIL || config.SMTP_USER }, bcc: to, subject: `${siteName}有新的评论或回复`, text }); }
+    try { await transport.sendMail({ from: { name: config.SENDER_NAME || config.SITE_NAME || 'Smutek 评论', address: config.SENDER_EMAIL || config.SMTP_USER }, bcc: to, subject: `${siteName}有新的评论或回复`, text }); }
     finally { transport.close(); }
   }
   if (recipients.owner && config.PUSHOO_CHANNEL === 'serverchan' && /^SCT[\w-]+$/.test(config.PUSHOO_TOKEN || '')) {

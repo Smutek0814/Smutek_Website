@@ -1,5 +1,5 @@
 // 校验构建产物与共享编辑契约是否漂移：
-// 1. 页面上出现的 data-akiro-* 路径必须已在 schema 注册；
+// 1. 页面上出现的 data-smutek-* 路径必须已在 schema 注册；
 // 2. 除工具栏字段、分区开关与数据缺席的整块分区外，每个字段至少有一个真实落点；
 // 3. 每个可管理分区、每个条目 scope 都能在产物里找到。
 import fs from 'node:fs';
@@ -68,22 +68,22 @@ let bootstrapCount = 0;
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   const relative = path.relative(dist, file);
-  for (const match of html.matchAll(/data-akiro-add="([^"]+)"/g)) addEntries.add(match[1]);
+  for (const match of html.matchAll(/data-smutek-add="([^"]+)"/g)) addEntries.add(match[1]);
   if (html.includes('class="spring-writing-card"') || relative.startsWith('posts' + path.sep)) populated.add('posts');
   if (html.includes('class="note"')) populated.add('notes');
   if (relative.startsWith('projects' + path.sep) && relative !== path.join('projects', 'index.html')) populated.add('projects');
-  if (html.includes('/admin-assets/editor/editor.js') && html.includes('data-akiro-editing')) bootstrapCount += 1;
-  for (const match of html.matchAll(/data-akiro-edit="([^"]+)"/g)) {
+  if (html.includes('/admin-assets/editor/editor.js') && html.includes('data-smutek-editing')) bootstrapCount += 1;
+  for (const match of html.matchAll(/data-smutek-edit="([^"]+)"/g)) {
     const target = match[1];
     if (!EDIT_FIELDS[target]) errors.push(`${relative}: 未注册字段 ${target}`);
     seenFields.set(target, (seenFields.get(target) || 0) + 1);
   }
-  for (const match of html.matchAll(/data-akiro-section="([^"]+)"/g)) {
+  for (const match of html.matchAll(/data-smutek-section="([^"]+)"/g)) {
     const id = match[1];
     if (!EDIT_SECTIONS[id]) errors.push(`${relative}: 未注册分区 ${id}`);
     seenSections.add(id);
   }
-  for (const match of html.matchAll(/data-akiro-item="([^"]+)"/g)) {
+  for (const match of html.matchAll(/data-smutek-item="([^"]+)"/g)) {
     const parsed = splitItemKey(match[1]);
     if (!parsed) {
       errors.push(`${relative}: 条目键格式错误 ${match[1]}`);
@@ -92,7 +92,7 @@ for (const file of htmlFiles) {
     if (!EDIT_ITEM_SCOPES[parsed.scope]) errors.push(`${relative}: 未注册条目类型 ${parsed.scope}`);
     seenItems.add(parsed.scope);
   }
-  for (const match of html.matchAll(/data-akiro-record-list="([^"]+)"/g)) {
+  for (const match of html.matchAll(/data-smutek-record-list="([^"]+)"/g)) {
     const scope = match[1];
     if (EDIT_ITEM_SCOPES[scope]?.kind !== 'record') errors.push(`${relative}: 记录管理入口 ${scope} 无效`);
     seenEntryPoints.add(scope);

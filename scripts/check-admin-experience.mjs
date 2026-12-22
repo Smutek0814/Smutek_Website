@@ -8,7 +8,7 @@ import { startPreview } from './preview-admin.mjs';
 const preview = startPreview({ port: 4427, quiet: true });
 const out = path.resolve('.test-tmp/admin-experience');
 fs.mkdirSync(out, { recursive: true });
-const tracks = Array.from({ length: 12 }, (_, i) => ({ id: `song-${i}`, title: `试听曲目 ${i + 1}`, artist: 'Akiro', source: 'netease', neteaseId: String(i + 1), enabled: true, order: i }));
+const tracks = Array.from({ length: 12 }, (_, i) => ({ id: `song-${i}`, title: `试听曲目 ${i + 1}`, artist: 'Smutek', source: 'netease', neteaseId: String(i + 1), enabled: true, order: i }));
 fs.writeFileSync(path.join(preview.sandbox, 'data/music.json'), JSON.stringify({ tracks }));
 const days = {}, uvSets = {};
 for (let i = 0; i < 30; i++) {

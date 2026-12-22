@@ -110,12 +110,12 @@
 ┌────────────────────────────── 管理员浏览器 ──────────────────────────────┐
 │  /?edit=1                                                                 │
 │  BaseLayout 内联 bootstrap（< 1KB）                                        │
-│    ├─ 检测 ?edit=1 → 设置 html[data-akiro-editing]（早于所有站点脚本）      │
+│    ├─ 检测 ?edit=1 → 设置 html[data-smutek-editing]（早于所有站点脚本）      │
 │    ├─ 动态 import /admin-assets/editor/editor.js                           │
 │    └─ 未登录 → 401 → 移除编辑态，页面保持普通浏览                           │
 │  editor.js                                                                 │
 │    ├─ GET /api/manage/editor/session → user + csrfToken + 发布状态          │
-│    ├─ 悬浮高亮 + 点击 [data-akiro-edit] → 侧栏 / 底部抽屉表单               │
+│    ├─ 悬浮高亮 + 点击 [data-smutek-edit] → 侧栏 / 底部抽屉表单               │
 │    ├─ POST 现有 /api/manage/*（局部对象）→ 服务端 normalize → data/*.json   │
 │    ├─ 乐观更新当前 DOM；标记「待发布」                                      │
 │    └─ POST /api/build → 轮询 /api/build/status → 成功后提示刷新             │
@@ -152,12 +152,12 @@
 
 1. 后台仪表盘增加主操作：「可视化编辑」→ 新标签打开 `/?edit=1`。
 2. 页面内联 bootstrap 只做三件事：
-   - `location.search` 含 `edit=1` 时给 `<html>` 加 `data-akiro-editing`；
+   - `location.search` 含 `edit=1` 时给 `<html>` 加 `data-smutek-editing`；
    - `import('/admin-assets/editor/editor.js')`；
    - 失败时静默移除编辑态。
 3. `editor.js` 启动后调用 `GET /api/manage/editor/session`：
    - 200：`{ user, csrfToken, release: { name, label, builtAt }, building }`
-   - 401：移除 `data-akiro-editing`，不显示任何编辑 UI；保留一个可关闭的「登录后可编辑」提示（仅在显式 `?edit=1` 时出现）。
+   - 401：移除 `data-smutek-editing`，不显示任何编辑 UI；保留一个可关闭的「登录后可编辑」提示（仅在显式 `?edit=1` 时出现）。
 4. 保存时若 401：面板保留输入，提示「登录已过期」，提供跳转后台登录的链接；登录后回到原页面。
 5. 不把用户信息或 CSRF 写进 HTML；只在 session 响应里返回。
 
@@ -165,7 +165,7 @@
 
 ### 4.2 进入编辑态时跳过动画
 
-- 在站点脚本初始化前就设置 `data-akiro-editing`，`src/scripts/site/index.js` 的 `initPage()` 检测到该属性时：
+- 在站点脚本初始化前就设置 `data-smutek-editing`，`src/scripts/site/index.js` 的 `initPage()` 检测到该属性时：
   - 跳过 `initMotion`（Lenis、GSAP 显现、视差、横轨 pin、打字机）；
   - 跳过磁吸 / 倾斜 / spotlight；
   - 保留主题、图片、播放器、评论、目录等只读功能。
@@ -178,15 +178,15 @@
 所有可编辑位置通过 HTML 属性标注，值是 schema 路径：
 
 ```html
-<p data-akiro-edit="presentation.heroKicker">THE LITTLE THINGS, KEPT.</p>
-<p data-akiro-edit="hero.bio">这里记录…</p>
-<div data-akiro-edit="presentation.heroWords" data-akiro-edit-type="lines">…</div>
-<article data-akiro-item="posts:20261024-my-post">…</article>
+<p data-smutek-edit="presentation.heroKicker">THE LITTLE THINGS, KEPT.</p>
+<p data-smutek-edit="hero.bio">这里记录…</p>
+<div data-smutek-edit="presentation.heroWords" data-smutek-edit-type="lines">…</div>
+<article data-smutek-item="posts:20261024-my-post">…</article>
 ```
 
 - Astro 组件里用辅助函数生成属性，避免手写字符串：`editAttrs('hero.bio')`。
 - 同一字段可以出现在多个位置（例如头像在导航、首页、关于页、页脚）；所有位置都标同一个路径，保存后统一更新。
-- 集合条目用 `data-akiro-item="<scope>:<id>"` 标记整张卡片；编辑态下卡片右上角出现「编辑 / 删除」，列表尾部出现「新增」幽灵卡。
+- 集合条目用 `data-smutek-item="<scope>:<id>"` 标记整张卡片；编辑态下卡片右上角出现「编辑 / 删除」，列表尾部出现「新增」幽灵卡。
 - 非文本字段用 section 句柄（小节右上角的「⋯」）承载：显示/隐藏区块、数量上限、背景来源等，仍然贴在页面实际位置。
 
 ### 4.4 编辑层 UI
@@ -216,7 +216,7 @@
 
 公告是运行时 `<dialog>`，会在新会话自动全屏弹出（`AnnouncementBar.astro:102-114`）。编辑态下：
 
-- 设置 `data-akiro-editing` 后，公告组件**跳过自动弹出**，避免挡住编辑；
+- 设置 `data-smutek-editing` 后，公告组件**跳过自动弹出**，避免挡住编辑；
 - 工具栏增加「公告」按钮，打开编辑面板内的公告列表（新增 / 编辑 / 删除 / 启用 / 时间范围）；
 - 面板提供「预览公告」按钮，临时按访客方式打开 dialog；dialog 内每条公告在编辑态下显示「编辑」入口。
 
@@ -352,7 +352,7 @@ GET /api/manage/editor/session
 | 磁吸 / 倾斜改变点击目标位置 | 编辑态不绑定 `data-magnetic` / `data-tilt` |
 | View Transitions 跨页保存编辑态 | 编辑态内整页跳转，自动追加 `edit=1` |
 | 公告自动全屏弹窗 | 编辑态跳过自动弹出，改由工具栏打开 |
-| 灯箱 / 播放器 / 评论抢点击 | 只拦截 `[data-akiro-edit]` 与 `[data-akiro-item]`；其余交互保持原样 |
+| 灯箱 / 播放器 / 评论抢点击 | 只拦截 `[data-smutek-edit]` 与 `[data-smutek-item]`；其余交互保持原样 |
 | 导航紧凑态 | 编辑态强制展开导航，避免标签隐藏后无法定位 |
 | 噪点层 / 浮控 z-index | 工具栏与面板使用独立层级（建议 90 / 91），高于噪点 80，低于系统弹窗 |
 | `prefers-reduced-motion` | 编辑态天然无动画；面板过渡也遵循该偏好 |
@@ -386,7 +386,7 @@ GET /api/manage/editor/session
 ### 9.2 覆盖率脚本（防漂移的核心）
 
 - `scripts/check-edit-targets.mjs`：
-  1. 构建站点后扫描 `dist/**/*.html` 中的 `data-akiro-edit` / `data-akiro-item`；
+  1. 构建站点后扫描 `dist/**/*.html` 中的 `data-smutek-edit` / `data-smutek-item`；
   2. 与 schema 做双向比对；
   3. 允许一份「仅工具栏字段」白名单（如 `siteName` / `description`）；
   4. 任何一个标注找不到 schema、或 schema 中的可编辑字段在页面上找不到标注，都失败。
@@ -425,7 +425,7 @@ GET /api/manage/editor/session
    - 从 `PRESENTATION_FIELDS` 派生 `presentation.*`；
    - 补充 `hero.*`、`about.*`、`footer.*` 与集合 scope；
    - 导出 `EDIT_FIELDS`、`getFieldMeta(path)`、`isEditablePath(path)`。
-3. 新建 `src/lib/edit-attrs.js`：`editAttrs(path, type?)` → `{ 'data-akiro-edit': path, ... }`。
+3. 新建 `src/lib/edit-attrs.js`：`editAttrs(path, type?)` → `{ 'data-smutek-edit': path, ... }`。
 4. 在 `src/scripts/site/index.js` 增加编辑态判断（此阶段不改变行为，仅留钩子）。
 
 ### 阶段 1：首页 + 页脚 + 公告原型（约 3–5 天）

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Akiro_Website
+# Smutek_Website
 
 支持 Markdown 写作、页面可视化编辑和版本回滚的自托管个人博客。
 
@@ -8,7 +8,7 @@
 [![Astro 7](https://img.shields.io/badge/Astro-7-A65F40?style=flat-square)](package.json)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-A65F40?style=flat-square)](LICENSE)
 
-[快速开始](#快速开始) · [界面预览](#界面预览) · [部署与备份](docs/DEPLOYMENT.md) · [文档索引](docs/README.md) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/Smutek0814/Akiro_Website/issues)
+[快速开始](#快速开始) · [界面预览](#界面预览) · [部署与备份](docs/DEPLOYMENT.md) · [文档索引](docs/README.md) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/Smutek0814/Smutek_Website/issues)
 
 适合一个人维护博客、随笔和项目集。文章保存在 Markdown 文件中，读者可以直接打开静态页面。<br>
 后台编辑、评论和访问统计需要持续运行 Node.js 服务。
@@ -21,8 +21,8 @@
 
 1. **获取源码并安装依赖**
    ```powershell
-   git clone https://github.com/Smutek0814/Akiro_Website.git
-   Set-Location Akiro_Website
+   git clone https://github.com/Smutek0814/Smutek_Website.git
+   Set-Location Smutek_Website
    npm.cmd ci
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    ```

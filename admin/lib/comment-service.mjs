@@ -96,7 +96,7 @@ export function createCommentService({ dataDir = DATA_DIR, secret = process.env.
       });
       service.flushNotifications().catch(() => {}); return result;
     },
-    async reply({ id, comment, nick }) { const parent = (await load()).items.find(c => c._id === id); if (!parent) throw Error('评论不存在'); return service.submit({ url: parent.url, pid: id, comment, nick: nick || process.env.ADMIN_USER || 'Akiro' }, {}, true); },
+    async reply({ id, comment, nick }) { const parent = (await load()).items.find(c => c._id === id); if (!parent) throw Error('评论不存在'); return service.submit({ url: parent.url, pid: id, comment, nick: nick || process.env.ADMIN_USER || 'Smutek' }, {}, true); },
     async setStatus(id, status) { return change(state => { if (!['visible', 'hidden'].includes(status)) throw Error('状态无效'); const c = state.items.find(c => c._id === id); if (!c) throw Error('评论不存在'); c.isSpam = status === 'hidden'; return { ok: true }; }); },
     async remove(id) { return change(state => { if (!state.items.some(c => c._id === id)) throw Error('评论不存在'); const deleted = new Set([id]); let count; do { count = deleted.size; for (const c of state.items) if (deleted.has(c.pid) || deleted.has(c.rid)) deleted.add(c._id); } while (deleted.size > count); state.items = state.items.filter(c => !deleted.has(c._id)); state.outbox = state.outbox.filter(job => !deleted.has(job.commentId)); return { ok: true }; }); },
     async like(id, context = {}) { return change(state => { const c = visibleItems(state).find(c => c._id === id); if (!c) throw Error('评论不存在'); const vote = digest(`${context.ip || ''}|${String(context.ua || '').slice(0, 512)}`); if (!c.votes.includes(vote)) c.votes.push(vote); return { ok: true, like: c.baseLikes + c.votes.length }; }); },

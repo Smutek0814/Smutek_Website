@@ -77,7 +77,7 @@ npm run verify
 
 `verify` 依次运行 ESLint、`node --test`、Astro check、真实构建、产物检查与编辑落点检查，任一步失败即停止后续阶段。排查时可分别运行 `npm run lint`、`npm test`、`npm run check`、`npm run build`、`npm run check:dist`、`npm run check:edit-targets`。脚本退出成功不等于远端 CI 已完成。
 
-`check:edit-targets` 读取构建产物，核对页面上的 `data-akiro-edit` / `data-akiro-item` / `data-akiro-section` 都已注册在共享 schema 中，并确认除工具栏字段、区块开关与数据缺席的分区外，每个字段都有真实落点；新增可编辑字段时必须同步 schema 与页面标注。
+`check:edit-targets` 读取构建产物，核对页面上的 `data-smutek-edit` / `data-smutek-item` / `data-smutek-section` 都已注册在共享 schema 中，并确认除工具栏字段、区块开关与数据缺席的分区外，每个字段都有真实落点；新增可编辑字段时必须同步 schema 与页面标注。
 
 Node 测试覆盖内容校验、原子写入/并发队列、Windows 发布与失败保留、草稿隔离、真实 Astro 构建、删除缓存、回滚计数、音频校验、HTTP 鉴权、独立评论持久化/迁移、项目缓存、壁纸与外观契约。产物检查核对字体、脚本打包、开发残留和搜索 URL 对应文件。
 

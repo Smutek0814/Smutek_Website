@@ -58,7 +58,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
   await context.addInitScript(() => sessionStorage.setItem('blog-api-down-at', String(Date.now())));
   // 旧版本可能在本地存过风格偏好；前台不应再读取它。
-  await context.addInitScript(() => localStorage.setItem('akiro-appearance', JSON.stringify({ style: 'brutalist', mode: 'scroll', palette: 'coral' })));
+  await context.addInitScript(() => localStorage.setItem('smutek-appearance', JSON.stringify({ style: 'brutalist', mode: 'scroll', palette: 'coral' })));
   await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style'); style.textContent = 'astro-dev-toolbar{display:none!important}'; document.head.append(style);
   }));

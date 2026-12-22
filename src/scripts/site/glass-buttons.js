@@ -12,7 +12,7 @@ export function initGlassButtons(nav, template, signal) {
   const effects=new Set(), animations=new Map();
   let pressed,frame=0,point;
   const states=buttons.map((button,index)=>{
-    const filter=template.cloneNode(true);filter.id=`akiro-button-refraction-${index}`;
+    const filter=template.cloneNode(true);filter.id=`smutek-button-refraction-${index}`;
     template.parentElement.append(filter);
     const glass=document.createElement('span'),light=document.createElement('span');
     glass.className='nav-button__glass';light.className='nav-button__light';

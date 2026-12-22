@@ -410,7 +410,7 @@ export function manageRouter({ requireApiAuth, requireCsrf }) {
     try { res.json({ ok: true, settings: await commentService.saveSettings(req.body || {}) }); } catch (error) { jsonError(res, error); }
   });
   router.get('/comments/export', async (_req, res) => {
-    try { res.attachment('akiro-comments.json').json(await commentService.export()); } catch (error) { jsonError(res, error); }
+    try { res.attachment('smutek-comments.json').json(await commentService.export()); } catch (error) { jsonError(res, error); }
   });
   router.get('/comments/notifications', async (_req, res) => {
     try { res.json(await commentService.notificationSettings()); } catch (error) { jsonError(res, error); }

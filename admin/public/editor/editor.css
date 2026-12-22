@@ -1,16 +1,16 @@
-/* 可视化编辑层：只在 html[data-akiro-editing] 下显示，全部类名带 akiro- 前缀。
+/* 可视化编辑层：只在 html[data-smutek-editing] 下显示，全部类名带 smutek- 前缀。
    颜色与字体直接使用前台 CSS 变量，保持同一设计语言。 */
 
-html[data-akiro-editing] [data-akiro-edit],
-html[data-akiro-editing] [data-akiro-item] {
+html[data-smutek-editing] [data-smutek-edit],
+html[data-smutek-editing] [data-smutek-item] {
   cursor: pointer;
 }
 
-html[data-akiro-editing] [data-akiro-section] {
+html[data-smutek-editing] [data-smutek-section] {
   position: relative;
 }
 
-.akiro-toolbar {
+.smutek-toolbar {
   position: fixed;
   left: 50%;
   bottom: 18px;
@@ -30,7 +30,7 @@ html[data-akiro-editing] [data-akiro-section] {
   font: 500 13px/1.2 var(--font-body, system-ui);
 }
 
-.akiro-toolbar__status {
+.smutek-toolbar__status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -39,7 +39,7 @@ html[data-akiro-editing] [data-akiro-section] {
   white-space: nowrap;
 }
 
-.akiro-toolbar__status::before {
+.smutek-toolbar__status::before {
   content: '';
   width: 7px;
   height: 7px;
@@ -47,8 +47,8 @@ html[data-akiro-editing] [data-akiro-section] {
   background: var(--brand);
 }
 
-.akiro-toolbar button,
-.akiro-toolbar a {
+.smutek-toolbar button,
+.smutek-toolbar a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,28 +64,28 @@ html[data-akiro-editing] [data-akiro-section] {
   white-space: nowrap;
 }
 
-.akiro-toolbar button:hover,
-.akiro-toolbar a:hover {
+.smutek-toolbar button:hover,
+.smutek-toolbar a:hover {
   background: var(--bg-tint, color-mix(in srgb, var(--brand) 10%, transparent));
 }
 
-.akiro-toolbar button:focus-visible,
-.akiro-toolbar a:focus-visible {
+.smutek-toolbar button:focus-visible,
+.smutek-toolbar a:focus-visible {
   outline: 2px solid var(--focus-ring, var(--brand));
   outline-offset: 2px;
 }
 
-.akiro-toolbar [data-action='publish'] {
+.smutek-toolbar [data-action='publish'] {
   background: var(--brand);
   color: #fff;
 }
 
-.akiro-toolbar [data-action='publish']:disabled {
+.smutek-toolbar [data-action='publish']:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-.akiro-outline {
+.smutek-outline {
   position: fixed;
   display: none;
   z-index: 91;
@@ -96,7 +96,7 @@ html[data-akiro-editing] [data-akiro-section] {
   transition: left 80ms linear, top 80ms linear, width 80ms linear, height 80ms linear;
 }
 
-.akiro-outline__label {
+.smutek-outline__label {
   position: absolute;
   left: -1px;
   top: -24px;
@@ -111,7 +111,7 @@ html[data-akiro-editing] [data-akiro-section] {
   text-overflow: ellipsis;
 }
 
-.akiro-item-bar {
+.smutek-item-bar {
   position: fixed;
   display: none;
   z-index: 93;
@@ -123,7 +123,7 @@ html[data-akiro-editing] [data-akiro-section] {
   box-shadow: 0 10px 30px -16px rgba(20, 18, 16, 0.45);
 }
 
-.akiro-item-bar button {
+.smutek-item-bar button {
   min-height: 28px;
   padding: 0 10px;
   border: 0;
@@ -134,15 +134,15 @@ html[data-akiro-editing] [data-akiro-section] {
   cursor: pointer;
 }
 
-.akiro-item-bar button:hover {
+.smutek-item-bar button:hover {
   background: var(--bg-tint, color-mix(in srgb, var(--brand) 10%, transparent));
 }
 
-.akiro-item-bar button[data-item-action='delete'] {
+.smutek-item-bar button[data-item-action='delete'] {
   color: var(--danger, #b23b2e);
 }
 
-.akiro-section-handle {
+.smutek-section-handle {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -156,11 +156,11 @@ html[data-akiro-editing] [data-akiro-section] {
   cursor: pointer;
 }
 
-.akiro-section-handle:hover {
+.smutek-section-handle:hover {
   background: var(--surface);
 }
 
-.akiro-add-inline {
+.smutek-add-inline {
   display: none;
   align-items: center;
   gap: 6px;
@@ -174,11 +174,11 @@ html[data-akiro-editing] [data-akiro-section] {
   cursor: pointer;
 }
 
-html[data-akiro-editing] .akiro-add-inline {
+html[data-smutek-editing] .smutek-add-inline {
   display: inline-flex;
 }
 
-.akiro-panel {
+.smutek-panel {
   position: fixed;
   top: 84px;
   right: 16px;
@@ -196,7 +196,7 @@ html[data-akiro-editing] .akiro-add-inline {
   overflow: hidden;
 }
 
-.akiro-panel__head {
+.smutek-panel__head {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -204,7 +204,7 @@ html[data-akiro-editing] .akiro-add-inline {
   border-bottom: 1px solid var(--border);
 }
 
-.akiro-panel__title {
+.smutek-panel__title {
   margin: 0;
   font-family: var(--font-display, Georgia, serif);
   font-size: 20px;
@@ -212,7 +212,7 @@ html[data-akiro-editing] .akiro-add-inline {
   line-height: 1.25;
 }
 
-.akiro-panel__subtitle {
+.smutek-panel__subtitle {
   margin: 3px 0 0;
   color: var(--text-faint, var(--text-muted));
   font-size: 11px;
@@ -220,7 +220,7 @@ html[data-akiro-editing] .akiro-add-inline {
   word-break: break-all;
 }
 
-.akiro-panel__close {
+.smutek-panel__close {
   margin-left: auto;
   width: 30px;
   height: 30px;
@@ -233,7 +233,7 @@ html[data-akiro-editing] .akiro-add-inline {
   cursor: pointer;
 }
 
-.akiro-panel__body {
+.smutek-panel__body {
   flex: 1;
   min-height: 0;
   padding: 16px;
@@ -241,7 +241,7 @@ html[data-akiro-editing] .akiro-add-inline {
   overscroll-behavior: contain;
 }
 
-.akiro-panel__foot {
+.smutek-panel__foot {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -249,7 +249,7 @@ html[data-akiro-editing] .akiro-add-inline {
   border-top: 1px solid var(--border);
 }
 
-.akiro-panel__error {
+.smutek-panel__error {
   flex: 1;
   min-width: 0;
   color: var(--danger, #b23b2e);
@@ -257,7 +257,7 @@ html[data-akiro-editing] .akiro-add-inline {
   overflow-wrap: anywhere;
 }
 
-.akiro-btn {
+.smutek-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -271,33 +271,33 @@ html[data-akiro-editing] .akiro-add-inline {
   cursor: pointer;
 }
 
-.akiro-btn--primary {
+.smutek-btn--primary {
   border-color: transparent;
   background: var(--brand);
   color: #fff;
 }
 
-.akiro-btn:disabled {
+.smutek-btn:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-.akiro-field {
+.smutek-field {
   display: grid;
   gap: 6px;
   margin-bottom: 14px;
 }
 
-.akiro-field > span,
-.akiro-field label > span {
+.smutek-field > span,
+.smutek-field label > span {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 550;
 }
 
-.akiro-field input,
-.akiro-field textarea,
-.akiro-field select {
+.smutek-field input,
+.smutek-field textarea,
+.smutek-field select {
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
@@ -309,29 +309,29 @@ html[data-akiro-editing] .akiro-add-inline {
   font-size: 13px;
 }
 
-.akiro-field textarea {
+.smutek-field textarea {
   min-height: 92px;
   resize: vertical;
 }
 
-.akiro-field input[type='checkbox'] {
+.smutek-field input[type='checkbox'] {
   width: auto;
   accent-color: var(--brand);
 }
 
-.akiro-field__hint {
+.smutek-field__hint {
   margin: 0;
   color: var(--text-faint, var(--text-muted));
   font-size: 11px;
   line-height: 1.5;
 }
 
-.akiro-records {
+.smutek-records {
   display: grid;
   gap: 8px;
 }
 
-.akiro-record {
+.smutek-record {
   display: grid;
   gap: 6px;
   padding: 10px;
@@ -340,14 +340,14 @@ html[data-akiro-editing] .akiro-add-inline {
   background: color-mix(in srgb, var(--bg-tint, var(--bg)) 70%, transparent);
 }
 
-.akiro-record__row {
+.smutek-record__row {
   display: grid;
   grid-template-columns: 1fr;
   gap: 6px;
   align-items: center;
 }
 
-.akiro-record__row input {
+.smutek-record__row input {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -360,13 +360,13 @@ html[data-akiro-editing] .akiro-add-inline {
   font-size: 12px;
 }
 
-.akiro-record__tools {
+.smutek-record__tools {
   display: flex;
   gap: 4px;
   justify-content: flex-end;
 }
 
-.akiro-record__tools button {
+.smutek-record__tools button {
   width: 26px;
   height: 26px;
   border: 1px solid var(--border);
@@ -377,12 +377,12 @@ html[data-akiro-editing] .akiro-add-inline {
   cursor: pointer;
 }
 
-.akiro-list {
+.smutek-list {
   display: grid;
   gap: 8px;
 }
 
-.akiro-list__item {
+.smutek-list__item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -391,7 +391,7 @@ html[data-akiro-editing] .akiro-add-inline {
   border-radius: 9px;
 }
 
-.akiro-list__item strong {
+.smutek-list__item strong {
   flex: 1;
   min-width: 0;
   font-size: 13px;
@@ -401,12 +401,12 @@ html[data-akiro-editing] .akiro-add-inline {
   text-overflow: ellipsis;
 }
 
-.akiro-list__item small {
+.smutek-list__item small {
   color: var(--text-faint, var(--text-muted));
   font-size: 11px;
 }
 
-.akiro-list__item button {
+.smutek-list__item button {
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -416,7 +416,7 @@ html[data-akiro-editing] .akiro-add-inline {
   cursor: pointer;
 }
 
-.akiro-toast {
+.smutek-toast {
   position: fixed;
   left: 50%;
   bottom: 72px;
@@ -435,17 +435,17 @@ html[data-akiro-editing] .akiro-add-inline {
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.akiro-toast.is-visible {
+.smutek-toast.is-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
 
-.akiro-toast.is-error {
+.smutek-toast.is-error {
   border-color: color-mix(in srgb, var(--danger, #b23b2e) 45%, var(--border));
   color: var(--danger, #b23b2e);
 }
 
-.akiro-login-hint {
+.smutek-login-hint {
   position: fixed;
   right: 18px;
   bottom: 18px;
@@ -462,30 +462,30 @@ html[data-akiro-editing] .akiro-add-inline {
   font: 500 13px/1.3 var(--font-body, system-ui);
 }
 
-.akiro-login-hint a {
+.smutek-login-hint a {
   color: var(--brand);
   font-weight: 600;
 }
 
 @media (max-width: 640px) {
-  .akiro-toolbar {
+  .smutek-toolbar {
     bottom: 10px;
     gap: 2px;
     padding: 6px;
   }
 
-  .akiro-toolbar__status {
+  .smutek-toolbar__status {
     display: none;
   }
 
-  .akiro-toolbar button,
-  .akiro-toolbar a {
+  .smutek-toolbar button,
+  .smutek-toolbar a {
     min-height: 28px;
     padding: 0 7px;
     font-size: 12px;
   }
 
-  .akiro-panel {
+  .smutek-panel {
     top: auto;
     left: 8px;
     right: 8px;
@@ -494,14 +494,14 @@ html[data-akiro-editing] .akiro-add-inline {
     max-height: 72dvh;
   }
 
-  .akiro-toast {
+  .smutek-toast {
     bottom: 64px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .akiro-outline,
-  .akiro-toast {
+  .smutek-outline,
+  .smutek-toast {
     transition: none;
   }
 }

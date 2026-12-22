@@ -922,7 +922,7 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
     // 即时预览只写 textContent，不把后台输入插进 HTML；不会保存或发布任何内容。
     document.querySelectorAll('[data-presentation-key]').forEach((input) => input.addEventListener('input', () => {
       const target = document.querySelector(`[data-profile-preview="${input.dataset.presentationKey}"]`);
-      if (target) target.textContent = input.value || (input.dataset.presentationKey === 'author' ? 'Akiro' : '');
+      if (target) target.textContent = input.value || (input.dataset.presentationKey === 'author' ? 'Smutek' : '');
     }));
     const wallpaperStatus = document.querySelector('[data-wallpapers-status]');
     const wallpaperList = document.querySelector('[data-wallpapers-list]');

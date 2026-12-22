@@ -68,7 +68,7 @@ export function initThemeToggle(signal) {
     })();
 
   applyMode(getMode(), false);
-  window.addEventListener('akiro:theme-default', () => applyMode(getMode(), false), { signal });
+  window.addEventListener('smutek:theme-default', () => applyMode(getMode(), false), { signal });
 
   const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
   let themeAnimTimer;

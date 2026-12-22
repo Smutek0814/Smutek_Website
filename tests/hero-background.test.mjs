@@ -21,7 +21,7 @@ test('hero background survives partial saves, clears explicitly and rejects inva
   const { getProfile, saveProfile } = await fixture.importModule('site-data.mjs');
   assert.equal(getProfile().hero.backgroundUrl, '');
   await saveProfile({ hero: { backgroundUrl: '/uploads/照片.jpg' } });
-  await saveProfile({ hero: { title: 'Akiro' } });
+  await saveProfile({ hero: { title: 'Smutek' } });
   assert.equal(getProfile().hero.backgroundUrl, '/uploads/照片.jpg');
   await assert.rejects(saveProfile({ hero: { backgroundUrl: 'javascript:bad' } }), /首屏背景/);
   assert.equal(getProfile().hero.backgroundUrl, '/uploads/照片.jpg');

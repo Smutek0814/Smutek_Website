@@ -18,15 +18,15 @@ export function initMotion(signal) {
   let refreshTimer;
   let behaviors;
   const timers = new Set();
-  const activeTriggers = () => ScrollTrigger.getAll().filter((t) => String(t.vars.id || '').startsWith('akiro-'));
-  window.__akiroMotion = { get triggers() { return activeTriggers().length; }, get detached() { return activeTriggers().filter((t) => t.trigger && !t.trigger.isConnected).length; }, get smooth() { return Boolean(lenis); }, get reduced() { return reduced.matches; } };
+  const activeTriggers = () => ScrollTrigger.getAll().filter((t) => String(t.vars.id || '').startsWith('smutek-'));
+  window.__smutekMotion = { get triggers() { return activeTriggers().length; }, get detached() { return activeTriggers().filter((t) => t.trigger && !t.trigger.isConnected).length; }, get smooth() { return Boolean(lenis); }, get reduced() { return reduced.matches; } };
   const later = (callback, delay) => {
     const timer = setTimeout(() => { timers.delete(timer); if (!signal.aborted) callback(); }, delay);
     timers.add(timer); return timer;
   };
   const tick = (time) => lenis?.raf(time * 1000);
   // 目录传入已扣除导航高度的绝对坐标，不再让锚点和原生滚动重复计算偏移。
-  window.addEventListener('akiro:scroll-to', (event) => {
+  window.addEventListener('smutek:scroll-to', (event) => {
     if (!lenis) return;
     event.preventDefault();
     lenis.scrollTo(event.detail.top, { duration:.5, immediate:event.detail.reduced, force:true, onComplete:event.detail.onComplete });
@@ -64,7 +64,7 @@ export function initMotion(signal) {
         if (reveals.has(el)) return;
         reveals.add(el);
         if (reduced.matches || el.closest('[data-rail]') || el.getBoundingClientRect().bottom < 0) return;
-        ctx.add(() => gsap.fromTo(el, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: .75, delay: Math.min(index % 4,3) * .035, ease: 'power3.out', scrollTrigger: { id: 'akiro-reveal', trigger: el, start: 'top 90%', once: true } }));
+        ctx.add(() => gsap.fromTo(el, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: .75, delay: Math.min(index % 4,3) * .035, ease: 'power3.out', scrollTrigger: { id: 'smutek-reveal', trigger: el, start: 'top 90%', once: true } }));
       });
       scope.querySelectorAll('[data-tilt],[data-magnetic],[data-spotlight]').forEach((el) => {
         if (bindings.has(el) || reduced.matches || !fine.matches) return;
@@ -126,11 +126,11 @@ export function initMotion(signal) {
         document.querySelectorAll('[data-parallax]').forEach((el) => {
           const img = el.querySelector('img');
           if(!img || el.closest('[data-rail]'))return;
-          gsap.fromTo(img,{yPercent:-6,scale:1.1},{yPercent:6,scale:1.1,ease:'none',scrollTrigger:{id:'akiro-parallax',trigger:el,start:'top bottom',end:'bottom top',scrub:true}});
-          gsap.fromTo(el,{clipPath:'inset(12% 0 0 0)'},{clipPath:'inset(0% 0 0 0)',duration:1.2,ease:'power4.inOut',scrollTrigger:{id:'akiro-image',trigger:el,start:'top 92%',once:true}});
+          gsap.fromTo(img,{yPercent:-6,scale:1.1},{yPercent:6,scale:1.1,ease:'none',scrollTrigger:{id:'smutek-parallax',trigger:el,start:'top bottom',end:'bottom top',scrub:true}});
+          gsap.fromTo(el,{clipPath:'inset(12% 0 0 0)'},{clipPath:'inset(0% 0 0 0)',duration:1.2,ease:'power4.inOut',scrollTrigger:{id:'smutek-image',trigger:el,start:'top 92%',once:true}});
         });
         const peeker=document.querySelector('[data-footer-peeker]');
-        if(peeker) gsap.fromTo(peeker,{y:20,rotation:-15},{y:0,rotation:0,ease:'none',scrollTrigger:{id:'akiro-footer',trigger:'.site-footer',start:'top bottom',end:'top 80%',scrub:true}});
+        if(peeker) gsap.fromTo(peeker,{y:20,rotation:-15},{y:0,rotation:0,ease:'none',scrollTrigger:{id:'smutek-footer',trigger:'.site-footer',start:'top bottom',end:'top 80%',scrub:true}});
       }
     });
     animateCards(document);
@@ -161,7 +161,7 @@ export function initMotion(signal) {
         if(distance()<80)return;
         section.classList.add('is-pinned');
         viewport.scrollLeft=0;
-        gsap.to(track,{x:()=>-distance(),ease:'none',scrollTrigger:{id:'akiro-rail',trigger:section,start:'top 100px',end:()=>`+=${Math.max(300,distance())}`,pin:true,scrub:.8,invalidateOnRefresh:true,anticipatePin:1,onUpdate:(self)=>{
+        gsap.to(track,{x:()=>-distance(),ease:'none',scrollTrigger:{id:'smutek-rail',trigger:section,start:'top 100px',end:()=>`+=${Math.max(300,distance())}`,pin:true,scrub:.8,invalidateOnRefresh:true,anticipatePin:1,onUpdate:(self)=>{
           const progress=section.querySelector('[data-rail-progress]');if(progress)progress.style.transform=`scaleX(${.12+self.progress*.88})`;
         }}});
       });
@@ -188,8 +188,8 @@ export function initMotion(signal) {
   reduced.addEventListener('change', setup, { signal });
   // 窗口变化只更新尺寸与 matchMedia 分支；弹窗开启时暂停全局平滑滚动，
   // 独立列表、歌词、目录及原生 dialog 的滚动不交给 Lenis 接管。
-  window.addEventListener('akiro:modal',(event)=>{ if(event.detail)lenis?.stop();else lenis?.start(); },{signal});
-  window.addEventListener('akiro:appearance',refresh,{signal});
+  window.addEventListener('smutek:modal',(event)=>{ if(event.detail)lenis?.stop();else lenis?.start(); },{signal});
+  window.addEventListener('smutek:appearance',refresh,{signal});
   window.addEventListener('resize',refresh,{signal,passive:true});
   window.addEventListener('load',refresh,{signal});
   document.fonts?.ready.then(()=>{if(!signal.aborted)refresh();});

@@ -48,14 +48,14 @@ export interface FooterContent {
 const DEFAULT_HERO: HeroContent = {
   backgroundUrl: '',
   eyebrow: 'AI · Code · Web',
-  title: '你好，我是Akiro',
+  title: '你好，我是Smutek',
   bio: '这里记录 AI 工具、代码实践、网站搭建和一些技术观察。文章偏实用，也保留个人判断。',
   actionLabel: '浏览文章',
   actionHref: '/archive/',
   socials: [
     { icon: 'bilibili', label: 'Bilibili', href: 'https://space.bilibili.com/3493079350774423' },
     { icon: 'douyin', label: '抖音', href: 'https://v.douyin.com/vYbOd6pqFJw/' },
-    { icon: 'github', label: 'GitHub', href: 'https://github.com/Akiro0814' },
+    { icon: 'github', label: 'GitHub', href: 'https://github.com/Smutek0814' },
     { icon: 'rss', label: 'RSS', href: '/rss.xml' },
   ],
 };
@@ -69,7 +69,7 @@ const DEFAULT_ABOUT: AboutContent = {
   facts: ['全站由 AI 开发'],
   socials: [
     { icon: 'bilibili', label: 'Bilibili', href: 'https://space.bilibili.com/3493079350774423' },
-    { icon: 'github', label: 'GitHub', href: 'https://github.com/Akiro0814' },
+    { icon: 'github', label: 'GitHub', href: 'https://github.com/Smutek0814' },
     { icon: 'rss', label: 'RSS', href: '/rss.xml' },
   ],
 };
@@ -78,7 +78,7 @@ const DEFAULT_FOOTER: FooterContent = {
   tagline: 'AI · Code · Web',
   links: [
     { icon: 'bilibili', label: 'Bilibili', href: 'https://space.bilibili.com/3493079350774423' },
-    { icon: 'github', label: 'GitHub', href: 'https://github.com/Akiro0814' },
+    { icon: 'github', label: 'GitHub', href: 'https://github.com/Smutek0814' },
     { icon: 'rss', label: 'RSS', href: '/rss.xml' },
     { icon: 'qq', label: 'QQ 交流群', href: '' },
     { icon: 'wechat', label: '微信交流群', href: '' },

@@ -23,7 +23,7 @@ export function initWallpapers(signal) {
   host.dataset.wallpaperReady = '1';
   const mode = host.dataset.wallpaperMode || 'random';
   let previous = '';
-  try { previous = sessionStorage.getItem('akiro:last-wallpaper') || ''; } catch { /* 隐私模式仍可随机 */ }
+  try { previous = sessionStorage.getItem('smutek:last-wallpaper') || ''; } catch { /* 隐私模式仍可随机 */ }
   const fallback = normalizeMediaUrl(host.dataset.wallpaperFallback);
   let staticItems = [];
   let selected = '';
@@ -78,7 +78,7 @@ export function initWallpapers(signal) {
     show(chosen ? (runtime ? `/api/public${chosen}` : chosen) : fallback);
     if (chosen) {
       previous = chosen;
-      try { sessionStorage.setItem('akiro:last-wallpaper', chosen); } catch { /* 不依赖持久化 */ }
+      try { sessionStorage.setItem('smutek:last-wallpaper', chosen); } catch { /* 不依赖持久化 */ }
     }
   };
 

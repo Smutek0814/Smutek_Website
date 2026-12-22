@@ -8,7 +8,7 @@
 .spring-inner .page-header .eyebrow { font-family: var(--font-mono, monospace); font-size: .7rem; letter-spacing: .23em; color: var(--brand); }
 .spring-inner .page-header h1 { color: var(--text); background: none; -webkit-text-fill-color: currentColor; font-family: var(--font-serif, Georgia, 'Noto Serif SC', serif); font-size: clamp(2.7rem, 6vw, 5.5rem); font-weight: 400; line-height: 1.2; letter-spacing: -.055em; margin: 1.1rem 0 1.3rem; }
 .spring-inner .page-header p:last-child { max-width: 38rem; font-size: .94rem; line-height: 1.9; }
-.spring-inner .page-header::after { content: 'AKIRO / JOURNAL'; position: absolute; right: 0; bottom: 1.2rem; font: .6rem var(--font-mono, monospace); letter-spacing: .16em; color: var(--text-muted); opacity: .65; }
+.spring-inner .page-header::after { content: 'SMUTEK / JOURNAL'; position: absolute; right: 0; bottom: 1.2rem; font: .6rem var(--font-mono, monospace); letter-spacing: .16em; color: var(--text-muted); opacity: .65; }
 .spring-inner .back-link { font-size: .75rem; border: 1px solid var(--paper-line); padding: .6rem 1rem; border-radius: 999px; }
 .spring-inner .taxonomy-panel { border: 1px solid var(--paper-line); border-radius: 1.2rem; background: var(--surface); padding: 1.6rem; box-shadow: var(--paper-shadow); }
 .spring-inner .archive-summary { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.1rem; }

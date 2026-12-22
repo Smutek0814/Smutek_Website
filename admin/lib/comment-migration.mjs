@@ -49,7 +49,10 @@ export function readLegacyComments(dataDir, legacyDir = path.join(dataDir, 'twik
   }
   const items = new Map(documents.map(c => { const record = normalizeComment(c); return [record._id, record]; }));
   const legacyFile = path.join(dataDir, 'comments.json');
-  if (fs.existsSync(legacyFile) && !config.AKIRO_LEGACY_IMPORTED) {
+  // 旧版 Loki 的导入标志含当时的站点前缀。改名后仍须跳过已导入的旧库。
+  const imported = config.SMUTEK_LEGACY_IMPORTED ?? Object.entries(config)
+    .some(([key, value]) => /^[A-Z]+_LEGACY_IMPORTED$/.test(key) && value === true);
+  if (fs.existsSync(legacyFile) && !imported) {
     const old = JSON.parse(fs.readFileSync(legacyFile, 'utf8'));
     if (!Array.isArray(old)) throw Error('旧评论 JSON 格式无效。');
     for (const c of old) { const record = normalizeComment(c, true); if (!items.has(record._id)) items.set(record._id, record); }

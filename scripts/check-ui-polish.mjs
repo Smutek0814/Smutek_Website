@@ -188,9 +188,9 @@ try {
         const url = new URL(route.request().url());
         const target = url.searchParams.has('r') ? decodeURIComponent(Buffer.from(url.searchParams.get('r'), 'base64').toString()) : url.pathname;
         const payload = target === '/api/public/announcements'
-          ? { items: [{ id: 'qa-announcement', title: '欢迎来到 Akiro', content: '这是公告浮层验收。\n长文本会正常换行，首页的风景仍然完整。', link: 'https://example.com/news' }] }
+          ? { items: [{ id: 'qa-announcement', title: '欢迎来到 Smutek', content: '这是公告浮层验收。\n长文本会正常换行，首页的风景仍然完整。', link: 'https://example.com/news' }] }
           : target === '/api/public/playlist'
-            ? { tracks: [{ id: 'qa-song', source: 'netease', neteaseId: '1', title: '测试曲目', artist: 'Akiro' }] }
+            ? { tracks: [{ id: 'qa-song', source: 'netease', neteaseId: '1', title: '测试曲目', artist: 'Smutek' }] }
             : { ok: true, items: [], total: 0, today: 0 };
         return route.fulfill({ status: 200, json: payload });
       });

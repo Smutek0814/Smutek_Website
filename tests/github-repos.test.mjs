@@ -5,17 +5,17 @@ import { createRepoReader } from '../src/lib/github-repos.js';
 test('hover prefetches share one read and cached data without requiring disk writes', async () => {
   let calls = 0;
   let time = 100;
-  const repos = [{ name: 'Akiro_Website', html_url: 'https://github.com/Akiro0814/Akiro_Website', fork: false }];
+  const repos = [{ name: 'Smutek_Website', html_url: 'https://github.com/Smutek0814/Smutek_Website', fork: false }];
   const read = createRepoReader({ now: () => time, ttl: 50, fetcher: async () => {
     calls++; return { ok: true, json: async () => repos };
   } });
-  const results = await Promise.all([read('Akiro0814'), read('Akiro0814'), read('Akiro0814')]);
+  const results = await Promise.all([read('Smutek0814'), read('Smutek0814'), read('Smutek0814')]);
   assert.equal(calls, 1);
   assert.deepEqual(results, [repos, repos, repos]);
-  await read('Akiro0814');
+  await read('Smutek0814');
   assert.equal(calls, 1);
   time = 151;
-  await read('Akiro0814');
+  await read('Smutek0814');
   assert.equal(calls, 2);
 });
 test('unavailable GitHub keeps previous successful data and backs off repeated hover requests', async () => {

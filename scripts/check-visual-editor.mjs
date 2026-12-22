@@ -26,7 +26,7 @@ fs.mkdirSync(output, { recursive: true });
 fs.symlinkSync(dist, path.join(preview.sandbox, 'current'), process.platform === 'win32' ? 'junction' : 'dir');
 // 项目卡片来自构建时的真实数据；给沙箱准备同 slug 的记录，才能验证「点卡片→打开原记录」。
 const projectHtml = fs.readFileSync(path.join(dist, 'projects', 'index.html'), 'utf8');
-const projectSlugs = [...projectHtml.matchAll(/data-akiro-item="projects:([^"]+)"/g)].map((match) => match[1]);
+const projectSlugs = [...projectHtml.matchAll(/data-smutek-item="projects:([^"]+)"/g)].map((match) => match[1]);
 assert.ok(projectSlugs.length > 0, '构建产物没有项目条目');
 fs.writeFileSync(
   path.join(preview.sandbox, 'data', 'projects.json'),
@@ -73,14 +73,14 @@ try {
   assert.ok(sessionBody.csrfToken, '编辑器会话必须下发 CSRF token');
 
   await page.goto(`${preview.url}/?edit=1`);
-  await page.locator('.akiro-toolbar').waitFor();
-  assert.equal(await page.locator('html').getAttribute('data-akiro-editing'), '');
-  assert.ok((await page.locator('[data-akiro-edit]').count()) >= 20, '首页可编辑字段过少');
+  await page.locator('.smutek-toolbar').waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-smutek-editing'), '');
+  assert.ok((await page.locator('[data-smutek-edit]').count()) >= 20, '首页可编辑字段过少');
   assert.equal(await page.locator('[data-announce]').evaluate((el) => el.open), false, '编辑态不应弹出公告');
 
   // 字段保存：首屏简介
-  await page.locator('[data-akiro-edit="hero.bio"]').click();
-  const bioInput = page.locator('.akiro-panel__body input').first();
+  await page.locator('[data-smutek-edit="hero.bio"]').click();
+  const bioInput = page.locator('.smutek-panel__body input').first();
   await bioInput.waitFor();
   await bioInput.fill('可视化编辑保存的简介');
   // 拒绝放弃时保留原稿；保存尚未返回时快捷键和 Escape 不得重复提交或关闭面板。
@@ -97,14 +97,14 @@ try {
     }
     await route.continue();
   });
-  await page.locator('.akiro-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
-  await page.locator('.akiro-panel[inert]').waitFor();
+  await page.locator('.smutek-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
+  await page.locator('.smutek-panel[inert]').waitFor();
   await page.keyboard.press('Control+s');
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('.akiro-panel').count(), 1);
+  assert.equal(await page.locator('.smutek-panel').count(), 1);
   resume();
-  await page.locator('.akiro-panel').waitFor({ state: 'detached' });
-  assert.match(await page.locator('[data-akiro-edit="hero.bio"]').innerText(), /可视化编辑保存的简介/);
+  await page.locator('.smutek-panel').waitFor({ state: 'detached' });
+  assert.match(await page.locator('[data-smutek-edit="hero.bio"]').innerText(), /可视化编辑保存的简介/);
   const savedProfile = JSON.parse(fs.readFileSync(path.join(preview.sandbox, 'data/profile.json'), 'utf8'));
   assert.equal(savedProfile.hero.bio, '可视化编辑保存的简介');
 
@@ -119,30 +119,30 @@ try {
   });
   await page.route('**/api/build', (route) => route.fulfill({ status: 500, json: { ok: false, message: '模拟失败' } }));
   await page.locator('[data-action="publish"]').click();
-  await page.locator('.akiro-toolbar__status', { hasText: '发布未确认' }).waitFor();
+  await page.locator('.smutek-toolbar__status', { hasText: '发布未确认' }).waitFor();
   assert.equal(polls, 0);
   await page.unroute('**/api/build');
   await page.route('**/api/build', (route) => route.fulfill({ json: { ok: true, release: 'fixture' } }));
   await page.locator('[data-action="publish"]').click();
-  await page.locator('.akiro-toolbar__status', { hasText: '已发布' }).waitFor();
+  await page.locator('.smutek-toolbar__status', { hasText: '已发布' }).waitFor();
   assert.equal(polls, 0);
 
   // 区块开关：关闭首页结语后再恢复
-  const quoteSection = page.locator('[data-akiro-section="home-quote"]');
-  await quoteSection.locator('.akiro-section-handle').click();
-  const quoteToggle = page.locator('.akiro-panel__body input[type="checkbox"]').first();
+  const quoteSection = page.locator('[data-smutek-section="home-quote"]');
+  await quoteSection.locator('.smutek-section-handle').click();
+  const quoteToggle = page.locator('.smutek-panel__body input[type="checkbox"]').first();
   await quoteToggle.uncheck();
-  await page.locator('.akiro-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
-  await page.locator('.akiro-panel').waitFor({ state: 'detached' });
+  await page.locator('.smutek-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
+  await page.locator('.smutek-panel').waitFor({ state: 'detached' });
   assert.equal(await quoteSection.evaluate((el) => getComputedStyle(el).display), 'none');
-  await quoteSection.locator('.akiro-section-handle').evaluate((el) => el.click());
-  await page.locator('.akiro-panel__body input[type="checkbox"]').first().check();
-  await page.locator('.akiro-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
-  await page.locator('.akiro-panel').waitFor({ state: 'detached' });
+  await quoteSection.locator('.smutek-section-handle').evaluate((el) => el.click());
+  await page.locator('.smutek-panel__body input[type="checkbox"]').first().check();
+  await page.locator('.smutek-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
+  await page.locator('.smutek-panel').waitFor({ state: 'detached' });
   assert.notEqual(await quoteSection.evaluate((el) => getComputedStyle(el).display), 'none');
 
   // 内容条目：首页精选文章点开编辑面板并跳转后台编辑页
-  const card = page.locator('[data-akiro-item^="posts:"]').first();
+  const card = page.locator('[data-smutek-item^="posts:"]').first();
   if (await card.count()) {
     const popupPromise = context.waitForEvent('page');
     await card.click();
@@ -154,48 +154,48 @@ try {
 
   // 项目记录：点击项目卡片打开记录表单
   await page.goto(`${preview.url}/projects/?edit=1`);
-  await page.locator('.akiro-toolbar').waitFor();
-  const projectCard = page.locator('[data-akiro-item^="projects:"]').first();
+  await page.locator('.smutek-toolbar').waitFor();
+  const projectCard = page.locator('[data-smutek-item^="projects:"]').first();
   await projectCard.waitFor();
   await projectCard.click();
-  await page.locator('.akiro-panel').waitFor();
-  assert.match(await page.locator('.akiro-panel__title').innerText(), /项目/);
-  assert.equal(await page.locator('.akiro-panel__body input').first().inputValue(), projectSlugs[0]);
-  await page.locator('.akiro-panel__close').click();
+  await page.locator('.smutek-panel').waitFor();
+  assert.match(await page.locator('.smutek-panel__title').innerText(), /项目/);
+  assert.equal(await page.locator('.smutek-panel__body input').first().inputValue(), projectSlugs[0]);
+  await page.locator('.smutek-panel__close').click();
 
   // 网址记录：页面内联管理入口打开列表
   await page.goto(`${preview.url}/nav/?edit=1`);
-  await page.locator('.akiro-toolbar').waitFor();
+  await page.locator('.smutek-toolbar').waitFor();
   await page.getByRole('button', { name: '管理网址', exact: true }).click();
-  await page.locator('.akiro-panel').waitFor();
-  assert.match(await page.locator('.akiro-panel__title').innerText(), /网址收藏管理/);
-  assert.ok((await page.locator('.akiro-list__item').count()) >= 3, '网址列表应展示全部站点');
-  await page.locator('.akiro-panel__close').click();
+  await page.locator('.smutek-panel').waitFor();
+  assert.match(await page.locator('.smutek-panel__title').innerText(), /网址收藏管理/);
+  assert.ok((await page.locator('.smutek-list__item').count()) >= 3, '网址列表应展示全部站点');
+  await page.locator('.smutek-panel__close').click();
 
   // 友链记录与申请须知
   await page.goto(`${preview.url}/friends/?edit=1`);
-  await page.locator('.akiro-toolbar').waitFor();
+  await page.locator('.smutek-toolbar').waitFor();
   await page.getByRole('button', { name: '管理友链', exact: true }).click();
-  await page.locator('.akiro-panel').waitFor();
-  assert.match(await page.locator('.akiro-panel__title').innerText(), /友链管理/);
-  await page.locator('.akiro-panel__close').click();
+  await page.locator('.smutek-panel').waitFor();
+  assert.match(await page.locator('.smutek-panel__title').innerText(), /友链管理/);
+  await page.locator('.smutek-panel__close').click();
 
   // 关于页富文本字段保存
   await page.goto(`${preview.url}/about/?edit=1`);
-  await page.locator('.akiro-toolbar').waitFor();
-  await page.locator('[data-akiro-edit="about.lead"]').click();
-  const lead = page.locator('.akiro-panel__body textarea').first();
+  await page.locator('.smutek-toolbar').waitFor();
+  await page.locator('[data-smutek-edit="about.lead"]').click();
+  const lead = page.locator('.smutek-panel__body textarea').first();
   await lead.waitFor();
   await lead.fill('关于页的可视化修改');
-  await page.locator('.akiro-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
-  await page.locator('.akiro-panel').waitFor({ state: 'detached' });
-  assert.match(await page.locator('[data-akiro-edit="about.lead"]').innerHTML(), /关于页的可视化修改/);
+  await page.locator('.smutek-panel__foot').getByRole('button', { name: '保存', exact: true }).click();
+  await page.locator('.smutek-panel').waitFor({ state: 'detached' });
+  assert.match(await page.locator('[data-smutek-edit="about.lead"]').innerHTML(), /关于页的可视化修改/);
 
   // 文章条目：归档页点卡片直接打开后台编辑页
   await page.goto(`${preview.url}/archive/?edit=1`);
-  await page.locator('.akiro-toolbar').waitFor();
+  await page.locator('.smutek-toolbar').waitFor();
   const postPopupPromise = context.waitForEvent('page');
-  await page.locator('[data-akiro-item^="posts:"]').first().click();
+  await page.locator('[data-smutek-item^="posts:"]').first().click();
   const postPopup = await postPopupPromise;
   await postPopup.waitForLoadState();
   assert.match(postPopup.url(), /\/admin\/posts\/edit\?path=/);

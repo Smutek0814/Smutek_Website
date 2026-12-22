@@ -16,7 +16,7 @@ export function createRepoReader({ fetcher = globalThis.fetch, now = Date.now, t
         const complete=[];
         for(let page=1;;page++) {
           const response = await fetcher(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=pushed&type=owner&page=${page}`, {
-            headers: { 'User-Agent': 'Akiro-Website/astro', Accept: 'application/vnd.github+json' }, signal: controller.signal,
+            headers: { 'User-Agent': 'Smutek-Website/astro', Accept: 'application/vnd.github+json' }, signal: controller.signal,
           });
           if(!response.ok) throw Error('GitHub 暂不可用');
           const repos=await response.json();

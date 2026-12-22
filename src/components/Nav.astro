@@ -42,7 +42,7 @@ const current = (href: string) => href === '/' ? Astro.url.pathname === '/' : As
 <!-- 胶囊边缘使用有界位移，三通道仅作亚像素色散，保留液态玻璃的透光感。
      导航改走路 C 后这套折射引擎暂不下线：留作身份胶囊 / 右下浮控的材质回收。 -->
 <svg class="atlas-glass-defs" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg" transition:persist="site-glass-definitions" transition:animate="none"><defs>
-  <filter id="akiro-nav-refraction" filterUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+  <filter id="smutek-nav-refraction" filterUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
     <feImage preserveAspectRatio="none" result="nav-map" />
     <feDisplacementMap in="SourceGraphic" in2="nav-map" scale="0" data-dispersion="1.01" xChannelSelector="R" yChannelSelector="G" result="nav-r" />
     <feColorMatrix in="nav-r" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="nav-red" />

@@ -94,7 +94,7 @@ try {
   await page.locator('.ac-device').waitFor({ state: 'detached' });
   const download = admin.waitForEvent('download');
   await admin.getByRole('button', { name: '导出评论 JSON', exact: true }).click();
-  const exported = await download; assert.match(exported.suggestedFilename(), /^akiro-comments/);
+  const exported = await download; assert.match(exported.suggestedFilename(), /^smutek-comments/);
   await admin.locator('[data-comments-import]').setInputFiles({ name: 'comments.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([{ _id: 'fixture-import', nick: '导入读者', url: '/notes/', comment: '<p>导入示例</p>' }])) });
   await admin.getByText('导入完成，新增 1 条评论。', { exact: true }).waitFor();
   await page.getByRole('button', { name: '刷新', exact: true }).click();

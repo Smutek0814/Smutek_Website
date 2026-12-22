@@ -86,14 +86,14 @@ try {
     await page.waitForURL(`${base}${href}`);
     await page.waitForTimeout(900);
     assert.equal(await page.evaluate(()=>window.__publicFixNavigation),true);
-    assert.equal(await page.evaluate(()=>window.__akiroMotion.detached),0);
+    assert.equal(await page.evaluate(()=>window.__smutekMotion.detached),0);
     assert.equal(await page.locator('main h1').evaluate(el=>Number(getComputedStyle(el).opacity)),1);
   }
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('a[href="/about/"]').first().click();
   await page.waitForURL(`${base}/about/`);
   await expect(page.locator('main h1')).toBeVisible();
-  assert.equal(await page.evaluate(()=>window.__akiroMotion.smooth),false);
+  assert.equal(await page.evaluate(()=>window.__smutekMotion.smooth),false);
   assert.deepEqual(errors,[]);
   console.log('✓ 连续换页保留客户端导航、无游离动画触发器，减少动画模式正常');
 } finally {await browser?.close();server.kill();}

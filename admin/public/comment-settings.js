@@ -47,7 +47,7 @@ document.addEventListener('click', async event => {
   try {
     const data = await request('/api/manage/comments/export');
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a'); link.href = url; link.download = `akiro-comments-${new Date().toISOString().slice(0, 10)}.json`; link.click();
+    const link = document.createElement('a'); link.href = url; link.download = `smutek-comments-${new Date().toISOString().slice(0, 10)}.json`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000); status.textContent = '评论已导出。';
   } catch (error) { status.textContent = error.message; }
   finally { button.disabled = false; }
