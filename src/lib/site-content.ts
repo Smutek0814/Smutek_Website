@@ -101,7 +101,7 @@ let cached: { mtimeMs: number; data: ProfileContent } | null = null;
 function readProfile(): ProfileContent {
   // 按文件 mtime 缓存：dev 下后台改了 data/profile.json 无需重启 dev server，
   // 下一次读取即生效；构建期多次读取仍走缓存。
-  const file = path.join(process.cwd(), 'data', 'profile.json');
+  const file = path.join(dataDir(), 'profile.json');
   let mtimeMs = 0;
   try {
     mtimeMs = fs.statSync(file).mtimeMs;
@@ -164,7 +164,7 @@ export interface ProjectItem {
 
 // data/ 目录下的 JSON 读取：文件名全部为内部字面量常量，缺失/损坏时回退默认值。
 function dataDir(): string {
-  return path.resolve(process.cwd(), 'data');
+  return process.env.BLOG_DATA_DIR ? path.resolve(process.env.BLOG_DATA_DIR) : path.resolve(process.cwd(), 'data');
 }
 
 function readDataJson<T>(file: string, fallback: T): T {

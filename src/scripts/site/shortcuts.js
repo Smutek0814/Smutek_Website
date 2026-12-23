@@ -17,7 +17,7 @@ export function initShortcuts() {
     if (!slash && !cmdK) {
       return;
     }
-    if (slash && isTyping(document.activeElement)) {
+    if (isTyping(document.activeElement)) {
       return;
     }
 
@@ -28,7 +28,7 @@ export function initShortcuts() {
       input.focus();
       input.select?.();
     } else {
-      window.location.href = '/search/';
+      window.location.href = location.pathname.startsWith('/admin/edit/') ? '/admin/edit/search/' : '/search/';
     }
   });
 }

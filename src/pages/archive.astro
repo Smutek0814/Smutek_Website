@@ -12,7 +12,7 @@ import {
 } from '../lib/posts';
 import { getPublishedPosts, site } from '../lib/posts';
 
-const posts = sortPosts(await getPublishedPosts());
+const posts = sortPosts(Astro.props.posts ?? await getPublishedPosts());
 const categories = getCategories(posts);
 const tags = getTags(posts);
 const years = groupPostsByYear(posts);

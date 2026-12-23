@@ -1,11 +1,13 @@
 ---
 import { render } from 'astro:content';
+import { renderWorkspaceMarkdown } from '../../lib/workspace-content';
 import CommentsBox from '../../components/CommentsBox.astro';
 import Icon from '../../components/Icon.astro';
 import ProgressiveBlur from '../../components/ProgressiveBlur.astro';
 import QuoteComment from '../../components/QuoteComment.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
+  type BlogPost,
   absoluteUrl,
   formatDate,
   getAdjacentPosts,
@@ -31,9 +33,13 @@ export async function getStaticPaths() {
   }));
 }
 
+interface Props { post: BlogPost; posts?: BlogPost[] }
 const { post } = Astro.props;
-const posts = sortPosts(await getPublishedPosts());
-const { Content, headings } = await render(post);
+const posts = sortPosts(Astro.props.posts ?? await getPublishedPosts());
+const preview = Astro.locals.workspace ? await renderWorkspaceMarkdown(post.body ?? '') : null;
+const rendered = preview ? null : await render(post);
+const Content = rendered?.Content;
+const headings = preview?.headings ?? rendered?.headings ?? [];
 const category = getPostCategory(post);
 const tags = getPostTags(post);
 const description = getPostDescription(post);
@@ -139,7 +145,7 @@ const articleSchema = {
           /></div>
         )}
         <div class="post-content">
-          <Content />
+          {preview ? <Fragment set:html={preview.html} /> : Content && <Content />}
         </div>
 
         <footer class="article__footer">

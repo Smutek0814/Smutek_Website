@@ -1,3 +1,5 @@
+import { createDocumentEditor } from './document-editor.js';
+import { workspacePanels } from './workspace-panels.js';
 // 前台可视化编辑层。只在 ?edit=1 且管理员会话有效时由 BaseLayout 引导加载。
 // 页面上的可编辑位置通过 data-smutek-edit / data-smutek-item / data-smutek-section
 // 标注；字段契约来自 /admin-assets/shared/edit-schema.js（与前台构建共用）。
@@ -9,6 +11,21 @@ import {
   splitItemKey,
 } from '/admin-assets/shared/edit-schema.js';
 
+const workspace = location.pathname.startsWith('/admin/edit/');
+const workspacePath = '/admin/edit';
+const canvasPath = (path) => /^\/(?:$|(?:about|archive|notes|friends|nav|projects|posts|search|tags|categories)(?:\/|$))/.test(path);
+const managementRoot = () => document.querySelector('[data-workspace-section]');
+const nativeManagement = () => document.querySelector('[data-workspace-native]');
+const browseKey = 'smutek-workspace-browse';
+const isBrowsing = () => document.documentElement.hasAttribute('data-workspace-browse');
+let activity = '';
+
+function rememberBrowse(browsing) {
+  try { sessionStorage.setItem(browseKey, browsing ? '1' : '0'); } catch { /* 存储不可用仍可切换 */ }
+}
+function restoreBrowse() {
+  try { return sessionStorage.getItem(browseKey) === '1'; } catch { return false; }
+}
 const state = {
   csrfToken: '',
   user: null,
@@ -16,6 +33,7 @@ const state = {
   panel: null,
   panelSave: null,
   panelDirty: false,
+  suspended: null,
   publishing: false,
   pollTimer: 0,
   pollStartedAt: 0,
@@ -85,7 +103,7 @@ let itemDeleteBtn;
 let toastEl;
 
 function loadStyles() {
-  if (document.getElementById('smutek-editor-style')) return;
+  if (document.querySelector('link[href="/admin-assets/editor/editor.css"]')) return;
   const link = document.createElement('link');
   link.id = 'smutek-editor-style';
   link.rel = 'stylesheet';
@@ -94,6 +112,11 @@ function loadStyles() {
 }
 
 function setStatus(text) {
+  if (workspace) {
+    activity = text === '编辑模式' || text === '浏览模式' ? '' : text;
+    renderWorkspaceMode();
+    return;
+  }
   if (statusEl) statusEl.textContent = text;
 }
 
@@ -109,29 +132,64 @@ function toast(message, isError = false) {
 function markSaved(message = '已保存，发布后全站生效') {
   state.panelDirty = false;
   setStatus('已保存 · 待发布');
+  if (workspace) {
+    try { sessionStorage.setItem('workspace-saved', '1'); } catch { /* 保存已由服务端确认 */ }
+  }
   toast(message);
+}
+
+function renderWorkspaceMode() {
+  if (!statusEl) return;
+  const browsing = isBrowsing();
+  statusEl.textContent = browsing ? '浏览模式' : '编辑模式';
+  if (activity) statusEl.title = activity;
+  else statusEl.removeAttribute('title');
+  const toggle = toolbar.querySelector('[data-action="browse"]');
+  if (toggle) {
+    toggle.textContent = browsing ? '编辑' : '浏览';
+    toggle.setAttribute('aria-pressed', String(browsing));
+  }
 }
 
 function buildShell() {
   toolbar = make('div', 'smutek-toolbar');
   toolbar.setAttribute('role', 'toolbar');
-  toolbar.setAttribute('aria-label', '可视化编辑');
+  const management = nativeManagement();
+  toolbar.setAttribute('aria-label', management ? '工作区操作' : '可视化编辑');
   statusEl = make('span', 'smutek-toolbar__status', '编辑模式');
-  toolbar.append(statusEl);
-  toolbar.append(button('站点设置', () => openSettingsPanel(), 'settings'));
-  toolbar.append(button('公告', () => openRecordList('announcements'), 'announcements'));
-  publishBtn = button('发布', startPublish, 'publish');
-  toolbar.append(publishBtn);
+  statusEl.setAttribute('role', 'status');
+  if (!management) toolbar.append(statusEl);
+  if (!workspace) {
+    toolbar.append(button('站点设置', () => openSettingsPanel(), 'settings'));
+    toolbar.append(button('公告', () => openRecordList('announcements'), 'announcements'));
+    publishBtn = button('发布', () => startPublish(), 'publish');
+    toolbar.append(publishBtn);
+  }
   refreshBtn = button('刷新查看', () => location.reload(), 'refresh');
   refreshBtn.hidden = true;
   toolbar.append(refreshBtn);
-  toolbar.append(button('退出编辑', exitEdit, 'exit'));
+  if (workspace && !management) {
+    toolbar.append(button('浏览', () => {
+      if (!isBrowsing() && !managementRoot()) {
+        while (state.panel) if (!closePanel()) return;
+      }
+      const browsing = document.documentElement.toggleAttribute('data-workspace-browse');
+      rememberBrowse(browsing);
+      renderWorkspaceMode();
+      clearHover();
+    }, 'browse'));
+  }
+  toolbar.append(button(workspace ? '退出登录' : '退出编辑', exitEdit, 'exit'));
   const admin = make('a', null, '后台');
-  admin.href = '/admin';
+  const publicPath = workspace ? location.pathname.slice(workspacePath.length) : '';
+  admin.href = workspace ? (canvasPath(publicPath) ? publicPath : '/') : '/admin';
+  if (workspace) admin.textContent = '查看公开页';
   admin.target = '_blank';
   admin.rel = 'noopener';
   toolbar.append(admin);
-  document.body.append(toolbar);
+  if (management) toolbar.classList.add('workspace-native-toolbar');
+  (management || document.body).append(toolbar);
+  if (workspace) renderWorkspaceMode();
 
   outline = make('div', 'smutek-outline');
   outlineLabel = make('span', 'smutek-outline__label');
@@ -165,7 +223,15 @@ function buildShell() {
   itemBar.addEventListener('pointerleave', hideItemBar);
 }
 
-function exitEdit() {
+async function exitEdit() {
+  if (workspace) {
+    while (state.panel) if (!closePanel()) return;
+    try {
+      await api('/api/logout', { method: 'POST', body: {} });
+      location.assign('/admin/login');
+    } catch (error) { toast(error.message, true); }
+    return;
+  }
   const url = new URL(location.href);
   url.searchParams.delete('edit');
   location.assign(url.pathname + url.search + url.hash);
@@ -175,6 +241,12 @@ function withEdit(href) {
   try {
     const url = new URL(href, location.href);
     if (url.origin !== location.origin) return href;
+    if (workspace) {
+      if (canvasPath(url.pathname)) {
+        return workspacePath + url.pathname + url.search + url.hash;
+      }
+      return href;
+    }
     url.searchParams.set('edit', '1');
     return url.pathname + url.search + url.hash;
   } catch {
@@ -192,11 +264,38 @@ function showLoginHint() {
   document.body.append(hint);
 }
 
+function rewriteCanvasLink(link) {
+  const href = link.getAttribute('href');
+  if (!href || href.startsWith('#') || link.hasAttribute('download')) return;
+  let url;
+  try { url = new URL(href, location.href); } catch { return; }
+  const mapped = withEdit(href);
+  if (mapped !== href) {
+    link.setAttribute('href', mapped);
+  } else if (['https:', 'http:'].includes(url.protocol) &&
+      (url.origin !== location.origin || !/^\/(?:admin|api)(?:\/|$)/.test(url.pathname))) {
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+}
+
 function handleClick(event) {
   const target = event.target;
-  if (!(target instanceof Element)) return;
+  if (!(target instanceof Element) || target.closest('[data-workspace-native]')) return;
   if (target.closest('.smutek-panel, .smutek-toolbar, .smutek-item-bar, .smutek-toast, .smutek-login-hint, .smutek-section-handle')) return;
+  const canvasLink = target.closest('a[href]');
+  if (workspace && canvasLink) rewriteCanvasLink(canvasLink);
+  if (workspace && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+  if (canvasLink?.closest('.workspace-navigation')) return;
 
+  if (workspace && document.documentElement.hasAttribute('data-workspace-browse')) {
+    const href = target.closest('a[href]:not([target])')?.getAttribute('href');
+    if (href && withEdit(href) !== href && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      location.assign(withEdit(href));
+    }
+    return;
+  }
   const add = target.closest('[data-smutek-add]');
   if (add) {
     event.preventDefault();
@@ -230,7 +329,7 @@ function handleClick(event) {
   if (field) {
     event.preventDefault();
     event.stopPropagation();
-    openField(field.getAttribute('data-smutek-edit'));
+    openField(field.getAttribute('data-smutek-edit'), field);
     return;
   }
 
@@ -260,6 +359,7 @@ function handleClick(event) {
 
 function showOutline(element, label) {
   const rect = element.getBoundingClientRect();
+  if (!element.isConnected || rect.bottom <= 0 || rect.top >= innerHeight) { clearHover(); return; }
   state.hoverEl = element;
   state.hoverLabel = label;
   outline.style.display = 'block';
@@ -267,7 +367,7 @@ function showOutline(element, label) {
   outline.style.top = `${Math.max(2, rect.top - 3)}px`;
   outline.style.width = `${Math.max(0, rect.width + 6)}px`;
   outline.style.height = `${Math.max(0, rect.height + 6)}px`;
-  outlineLabel.textContent = label;
+  outlineLabel.textContent = '编辑 · ' + label;
   const above = rect.top > 32;
   outlineLabel.style.top = above ? '-24px' : 'auto';
   outlineLabel.style.bottom = above ? 'auto' : '-24px';
@@ -292,6 +392,7 @@ function showItemBar(element) {
 }
 
 function handlePointerMove(event) {
+  if (document.documentElement.hasAttribute('data-workspace-browse')) return;
   const target = event.target;
   if (!(target instanceof Element)) return;
   if (target.closest('.smutek-toolbar, .smutek-panel, .smutek-item-bar, .smutek-toast, .smutek-login-hint')) return;
@@ -320,10 +421,21 @@ function handlePointerMove(event) {
   clearHover();
 }
 
-function openPanel({ title, subtitle, build, save, actions = [] }) {
-  if (!closePanel()) return;
-  const panel = make('aside', 'smutek-panel');
-  panel.setAttribute('role', 'dialog');
+function openPanel({ title, subtitle, build, save, actions = [], anchor, after = false, contextual = false, onClose, overlay = false, trackChanges = Boolean(save) }) {
+  if (overlay && state.panel && !state.suspended) {
+    if (state.panel.inert) return;
+    state.suspended = { panel: state.panel, save: state.panelSave, dirty: state.panelDirty };
+    state.panel.hidden = true;
+    state.panel.inert = true;
+  } else if (!closePanel() || state.panel && !closePanel()) return;
+  const focused = document.activeElement;
+  const fullPage = workspace ? managementRoot() : null;
+  const panel = make(fullPage ? 'section' : 'aside', 'smutek-panel');
+  panel.editorClose = onClose;
+  if (fullPage) panel.classList.add('workspace-management');
+  if (contextual) panel.classList.add('workspace-contextual');
+  panel.returnFocus = focused;
+  panel.setAttribute('role', fullPage ? 'region' : 'dialog');
   panel.setAttribute('aria-label', title);
 
   const head = make('div', 'smutek-panel__head');
@@ -334,15 +446,19 @@ function openPanel({ title, subtitle, build, save, actions = [] }) {
   close.type = 'button';
   close.setAttribute('aria-label', '关闭编辑面板');
   close.addEventListener('click', () => closePanel());
-  head.append(titleBox, close);
+  head.append(titleBox);
+  if (!fullPage) head.append(close);
 
   const body = make('div', 'smutek-panel__body');
   const foot = make('div', 'smutek-panel__foot');
   const error = make('span', 'smutek-panel__error');
   const cancel = make('button', 'smutek-btn', save ? '取消' : '关闭');
   cancel.type = 'button';
-  cancel.addEventListener('click', () => closePanel());
-  foot.append(error, ...actions, cancel);
+  cancel.addEventListener('click', () => {
+    if (closePanel() && fullPage) location.reload();
+  });
+  foot.append(error, ...actions);
+  if (!fullPage || save) foot.append(cancel);
 
   let saveBtn = null;
   if (save) {
@@ -352,16 +468,25 @@ function openPanel({ title, subtitle, build, save, actions = [] }) {
   }
 
   panel.append(head, body, foot);
-  document.body.append(panel);
+  if (fullPage) {
+    fullPage.replaceChildren(panel);
+  } else if (anchor) {
+    panel.classList.add('smutek-panel--inline');
+    if (after) anchor.after(panel);
+    else anchor.before(panel);
+  } else {
+    document.body.append(panel);
+  }
   build(body);
 
   state.panel = panel;
+  if (workspace) window.dispatchEvent(new CustomEvent('smutek:modal', { detail: true }));
   state.panelDirty = false;
   body.addEventListener('input', () => {
-    state.panelDirty = true;
+    if (trackChanges) state.panelDirty = true;
   });
   body.addEventListener('change', () => {
-    state.panelDirty = true;
+    if (trackChanges) state.panelDirty = true;
   });
 
   if (save && saveBtn) {
@@ -372,8 +497,10 @@ function openPanel({ title, subtitle, build, save, actions = [] }) {
       cancel.disabled = true;
       error.textContent = '';
       try {
-        await save();
+        const result = await save();
         closePanel(true);
+        if (result?.destination) location.assign(result.destination);
+        else if (fullPage) location.reload();
       } catch (err) {
         error.textContent = err.message || '保存失败';
       } finally {
@@ -397,10 +524,24 @@ function closePanel(force = false) {
   if (!state.panel) return true;
   if (!force && state.panel.inert) return false;
   if (!force && state.panelDirty && !confirm('放弃未保存的修改？')) return false;
+  const focused = state.panel.returnFocus;
+  state.panel.editorClose?.();
   state.panel.remove();
+  if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true });
   state.panel = null;
   state.panelSave = null;
   state.panelDirty = false;
+  if (state.suspended) {
+    const { panel, save, dirty } = state.suspended;
+    state.suspended = null;
+    state.panel = panel;
+    state.panelSave = save;
+    state.panelDirty = dirty;
+    panel.inert = false;
+    panel.hidden = false;
+  } else if (workspace) {
+    window.dispatchEvent(new CustomEvent('smutek:modal', { detail: false }));
+  }
   return true;
 }
 
@@ -504,7 +645,7 @@ function fieldControl(field, value, onChange) {
     preview.style.objectFit = 'cover';
     const updatePreview = () => {
       if (input.value.trim()) {
-        preview.src = input.value.trim();
+        preview.src = workspace ? mediaPreviewUrl(input.value.trim()) : input.value.trim();
         preview.style.display = 'block';
       } else {
         preview.style.display = 'none';
@@ -516,6 +657,31 @@ function fieldControl(field, value, onChange) {
     });
     updatePreview();
     wrap.append(input, preview);
+    if (workspace) {
+      const picker = make('div', 'smutek-list');
+      const choose = (url) => {
+        input.value = url;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        picker.replaceChildren();
+      };
+      const pick = button('从媒体库选择', async () => {
+        try {
+          const { items } = await api('/api/media');
+          picker.replaceChildren(...items.map((item) => button(item.name, () => choose(item.url))));
+        } catch (error) { toast(error.message, true); }
+      });
+      const file = make('input');
+      file.type = 'file';
+      file.accept = 'image/*';
+      file.setAttribute('aria-label', '上传新图片');
+      file.addEventListener('change', async () => {
+        try { if (file.files[0]) choose((await upload('/api/upload', file.files[0])).url); }
+        catch (error) { toast(error.message, true); }
+      });
+      const group = make('div');
+      group.append(wrap, pick, file, picker);
+      return group;
+    }
     return wrap;
   }
 
@@ -682,7 +848,7 @@ function applyField(field, value) {
   toast('已保存；该字段需要刷新后查看完整效果');
 }
 
-async function openField(path) {
+async function openField(path, target) {
   if (path === 'friends.notice') {
     await openFriendNotice();
     return;
@@ -691,10 +857,20 @@ async function openField(path) {
   if (!field) return;
   if (!(await ensureProfile())) return;
   const initial = getProfileValue(field.scope, field.key);
+  if (workspace && path === 'presentation.heroWords' && target?.matches('[data-typewriter]')) {
+    openHeroWords(field, target, initial);
+    return;
+  }
   let value = initial;
+  const anchor = workspace && target?.closest('main') && ['text', 'lines', 'html-limited'].includes(field.type)
+    ? target.closest('h1, h2, h3, p')
+    : null;
   openPanel({
     title: field.label,
-    subtitle: path,
+    subtitle: workspace ? undefined : path,
+    anchor,
+    after: Boolean(anchor),
+    contextual: Boolean(anchor),
     build: (body) => {
       body.append(fieldControl(field, initial, (next) => {
         value = next;
@@ -710,6 +886,87 @@ async function openField(path) {
       const saved =
         result?.profile?.[field.scope]?.[field.key] ?? result?.profile?.presentation?.[field.key] ?? value;
       applyField(field, saved);
+      markSaved();
+      if (workspace && field.type === 'media') decorateWorkspaceImages();
+    },
+  });
+}
+
+function openHeroWords(field, target, initial) {
+  const heading = target.closest('h1');
+  if (!heading) return;
+  const original = target.textContent;
+  const originalLabel = heading.getAttribute('aria-label');
+  const rows = Array.isArray(initial) && initial.length ? [...initial] : [''];
+  let index = 0;
+  let committed = false;
+  const show = (value) => {
+    target.textContent = value;
+    heading.setAttribute('aria-label', value);
+  };
+  const restore = () => {
+    if (committed) return;
+    target.textContent = original;
+    if (originalLabel === null) heading.removeAttribute('aria-label');
+    else heading.setAttribute('aria-label', originalLabel);
+  };
+
+  openPanel({
+    title: '首屏轮换文字',
+    anchor: heading,
+    after: true,
+    contextual: true,
+    onClose: restore,
+    build(body) {
+      const position = make('span', 'workspace-hero-words__position');
+      const fieldInput = make('input');
+      fieldInput.type = 'text';
+      fieldInput.setAttribute('aria-label', '当前轮换文字');
+      fieldInput.placeholder = '留空时使用默认文字';
+      const previous = button('上一条', () => { index--; refresh(); });
+      const next = button('下一条', () => { index++; refresh(); });
+      const add = button('新增一条', () => {
+        rows.push('');
+        index = rows.length - 1;
+        changed();
+        fieldInput.focus();
+      });
+      const remove = button('移除这条', () => {
+        rows.splice(index, 1);
+        if (!rows.length) rows.push('');
+        index = Math.min(index, rows.length - 1);
+        changed();
+      });
+      function refresh() {
+        position.textContent = (index + 1) + ' / ' + rows.length;
+        previous.disabled = index === 0;
+        next.disabled = index >= rows.length - 1;
+        fieldInput.value = rows[index];
+        show(rows[index] || original);
+      }
+      function changed() {
+        refresh();
+        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      fieldInput.addEventListener('input', () => {
+        rows[index] = fieldInput.value;
+        show(fieldInput.value || original);
+      });
+      const controls = make('div', 'workspace-hero-words__controls');
+      controls.append(previous, position, next, add, remove);
+      body.append(fieldInput, controls);
+      refresh();
+    },
+    save: async () => {
+      const value = rows.map((row) => row.trim()).filter(Boolean);
+      const result = await api('/api/manage/profile', {
+        method: 'POST', body: { profile: { [field.scope]: { [field.key]: value } } },
+      });
+      state.profile = result.profile;
+      const saved = result.profile.presentation.heroWords;
+      target.setAttribute('data-type-words', JSON.stringify(saved));
+      show(saved[0] || result.profile.presentation.author || original);
+      committed = true;
       markSaved();
     },
   });
@@ -743,7 +1000,11 @@ async function openFriendNotice() {
 }
 
 async function openSettingsPanel() {
-  if (!(await ensureProfile())) return;
+  if (!(await ensureProfile())) {
+    const loading = managementRoot()?.querySelector('[data-workspace-loading]');
+    if (loading) loading.textContent = '站点配置未加载，请刷新后重试。';
+    return;
+  }
   const values = {};
   for (const path of EDIT_TOOLBAR_FIELDS) {
     const field = getEditField(path);
@@ -856,13 +1117,27 @@ function openItem(scopeName, id) {
     openContentAction(scopeName, id, 'edit');
     return;
   }
+  if (workspace && scopeName === 'projects' && id && !location.pathname.startsWith(workspacePath + '/projects/' + encodeURIComponent(id) + '/')) {
+    location.assign(workspacePath + '/projects/' + encodeURIComponent(id) + '/?compose=projects');
+    return;
+  }
   openRecordEditor(scopeName, id);
 }
 
 function openContentAction(scopeName, id, action) {
   const scope = getItemScope(scopeName);
   if (!scope || scope.kind !== 'content') {
-    if (scope) openRecordEditor(scopeName, id);
+    if (scope && id) openItem(scopeName, id);
+    else if (scope) addItem(scopeName);
+    return;
+  }
+  if (workspace && (action === 'new' || action === 'edit')) {
+    if (scopeName === 'posts' && id && !location.pathname.startsWith(workspacePath + '/posts/')) {
+      location.assign(workspacePath + '/posts/' + id.split('/').map(encodeURIComponent).join('/') + '/?compose=posts');
+      return;
+    }
+    if (!id) location.assign(workspacePath + '/write/' + scopeName + '/');
+    else openEntryEditor(scopeName, id);
     return;
   }
   if (action === 'new') {
@@ -890,10 +1165,12 @@ function addItem(scopeName) {
   const scope = getItemScope(scopeName);
   if (!scope) return;
   if (scope.kind === 'content') {
-    window.open(scope.newHref, '_blank', 'noopener');
+    if (workspace) location.assign(workspacePath + '/write/' + scopeName + '/');
+    else window.open(scope.newHref, '_blank', 'noopener');
     return;
   }
-  openRecordEditor(scopeName, '');
+  if (workspace && scopeName === 'projects') location.assign(workspacePath + '/write/projects/');
+  else openRecordEditor(scopeName, '');
 }
 
 function removeItemElement(scopeName, id) {
@@ -1035,14 +1312,22 @@ async function openRecordEditor(scopeName, id) {
     actions.push(approve, reject);
   }
 
+  const anchor = workspace && scopeName === 'projects' && location.pathname.startsWith(workspacePath + '/projects/')
+    ? document.querySelector('.post-content') : null;
   openPanel({
+    anchor,
+    onClose: () => { if (anchor) anchor.hidden = false; },
     title: original ? `编辑${scope.label}` : `新增${scope.label}`,
-    subtitle: `${scopeName}${id ? ` · ${id}` : ''}`,
+    subtitle: workspace ? undefined : scope.label,
     build: (body) => {
+      if (anchor) anchor.hidden = true;
       for (const field of scope.fields || []) {
-        body.append(fieldControl(field, values[field.key], (next) => {
-          values[field.key] = next;
-        }));
+        const onChange = (next) => { values[field.key] = next; };
+        if (workspace && scopeName === 'projects' && field.key === 'content') {
+          body.append(createDocumentEditor({ make, button, value: values[field.key], onChange, api, upload, toast }));
+        } else {
+          body.append(fieldControl(field, values[field.key], onChange));
+        }
       }
     },
     actions,
@@ -1065,9 +1350,14 @@ async function openRecordEditor(scopeName, id) {
           },
         });
       } else {
-        await api(scope.api.save, { method: 'POST', body: values });
+        const result = await api(scope.api.save, { method: 'POST', body: values });
+        if (workspace && scopeName === 'projects' && result.project?.slug) {
+          markSaved();
+          return { destination: workspacePath + '/projects/' + encodeURIComponent(result.project.slug) + '/' };
+        }
       }
       markSaved();
+      if (workspace) location.reload();
     },
   });
 }
@@ -1084,14 +1374,14 @@ function reviewFriend(id, status) {
     .catch((error) => toast(error.message, true));
 }
 
-function startPublish() {
+function startPublish(label = '') {
   if (state.publishing) return;
   if (state.panelDirty || state.panel?.inert) return toast('请先完成保存或取消修改', true);
   state.publishing = true;
   publishBtn.disabled = true;
   setStatus('正在发布…');
   // 发布接口等待构建结束。失败后读取全局状态可能误用上一次成功记录。
-  api('/api/build', { method: 'POST', body: {} })
+  return api('/api/build', { method: 'POST', body: { label } })
     .then((result) => {
       if (result.ok !== true || !result.release) throw Error('发布结果不完整，请到后台核对');
       finishPublish(`已发布 · ${result.label || result.release}`, false);
@@ -1128,7 +1418,7 @@ function pollBuild() {
 function finishPublish(message, isError) {
   state.publishing = false;
   state.pollStartedAt = 0;
-  publishBtn.disabled = false;
+  if (publishBtn) publishBtn.disabled = false;
   setStatus(isError ? '发布未确认' : '已发布');
   toast(message, isError);
   refreshBtn.hidden = false;
@@ -1154,20 +1444,96 @@ function bindEvents() {
     }
   });
   window.addEventListener('beforeunload', (event) => {
-    if (state.panelDirty) {
+    if (hasUnsavedEdits()) {
       event.preventDefault();
       event.returnValue = '';
     }
   });
 }
 
+async function upload(path, file) {
+  const response = await fetch(path + '?filename=' + encodeURIComponent(file.name), {
+    method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-csrf-token': state.csrfToken },
+    body: file, signal: AbortSignal.timeout(30000),
+  });
+  const data = await response.json();
+  if (!response.ok || data.ok === false) throw Error(data.error || '上传失败');
+  return data;
+}
+
+function hasUnsavedEdits() {
+  return state.panelDirty || Boolean(state.suspended?.dirty);
+}
+
+function mediaPreviewUrl(url) {
+  return url.replace(/^\/uploads\/([^/?#]+)$/, '/api/media/preview/$1');
+}
+
+function decorateWorkspaceImages() {
+  for (const media of document.querySelectorAll('main img[src^="/uploads/"], header img[src^="/uploads/"], main video[src^="/uploads/"]')) {
+    const source = media.getAttribute('src');
+    media.setAttribute('src', mediaPreviewUrl(source));
+  }
+}
+
+const panels = workspacePanels({ api, openPanel, fieldControl, make, button, markSaved, toast, upload, hasUnsavedEdits });
+const openEntryEditor = panels.entry;
+
+function initWorkspaceControls() {
+  decorateWorkspaceImages();
+  document.querySelectorAll('main a[href], header a[href], footer a[href]').forEach((link) => {
+    if (!link.closest('[data-workspace-native]')) rewriteCanvasLink(link);
+  });
+  const route = location.pathname.slice(workspacePath.length).replace(/\/$/, '');
+  const main = document.querySelector('main');
+  if (nativeManagement()) return;
+  const section = make('div', 'smutek-workspace-tools');
+  if (route === '/archive' || route === '/notes') {
+    const collection = route === '/archive' ? 'posts' : 'notes';
+    section.append(button('回收站', () => panels.trash(collection)));
+    const manage = make('a', 'smutek-btn', route === '/archive' ? '全部文章与草稿' : '全部随笔与草稿');
+    manage.href = workspacePath + '/manage/' + collection + '/';
+    section.append(manage);
+  }
+  if (route.startsWith('/posts/') || route === '/notes' || route === '/friends' || route === '/about') {
+    section.append(button('管理评论', () => panels.comments(route + '/')));
+  }
+  if (section.childElementCount) main?.prepend(section);
+  const params = new URLSearchParams(location.search);
+  const compose = params.get('compose');
+  const panel = managementRoot()?.dataset.workspaceSection || params.get('panel');
+  const available = { dashboard: panels.dashboard, release: panels.release, music: panels.music,
+    comments: () => panels.comments(), commentSettings: panels.commentSettings, settings: () => openSettingsPanel(), media: panels.media, announcements: () => openRecordList('announcements') };
+  if (panel === 'write-projects') {
+    openRecordEditor('projects', '');
+  } else if (compose === 'projects' && route.startsWith('/projects/')) {
+    try { openRecordEditor('projects', decodeURIComponent(route.slice('/projects/'.length))); }
+    catch (error) { toast(error.message, true); }
+  } else if (panel === 'write-posts' || panel === 'write-notes') {
+    openEntryEditor(panel.slice(6), '');
+  } else if (compose === 'posts' || compose === 'notes') {
+    let id = params.get('id') || '';
+    if (route.startsWith('/posts/')) {
+      try { id = decodeURIComponent(route.slice('/posts/'.length)); } catch { /* 路径由服务器校验 */ }
+    }
+    openEntryEditor(compose, id);
+  } else if (Object.hasOwn(available, panel)) available[panel]();
+}
+
 async function init() {
   try {
     const session = await api('/api/manage/editor/session');
     if (!session?.csrfToken) throw new Error('未登录');
+    if (!workspace && session.workspace) {
+      const url = new URL(location.href);
+      url.searchParams.delete('edit');
+      location.replace(workspacePath + (canvasPath(url.pathname) ? url.pathname : '/') + url.search + url.hash);
+      return;
+    }
     state.csrfToken = session.csrfToken;
     state.user = session.user;
     loadStyles();
+    if (workspace) document.documentElement.toggleAttribute('data-workspace-browse', restoreBrowse());
     buildShell();
     try {
       const data = await api('/api/manage/profile');
@@ -1177,15 +1543,29 @@ async function init() {
     }
     decorateSections();
     bindEvents();
+    if (workspace) initWorkspaceControls();
     if (session.building) {
       state.publishing = true;
-      publishBtn.disabled = true;
+      if (publishBtn) publishBtn.disabled = true;
       setStatus('正在构建…');
       pollBuild();
     } else {
-      setStatus('编辑模式');
+      let saved = false;
+      try { saved = workspace && sessionStorage.getItem('workspace-saved') === '1'; } catch { /* 使用当前模式 */ }
+      setStatus(saved ? '已保存 · 待发布' : '编辑模式');
     }
-  } catch {
+  } catch (error) {
+    if (workspace) {
+      if (error.status === 401 || error.status === 403) {
+        location.replace('/admin/login');
+        return;
+      }
+      const target = managementRoot() ?? document.querySelector('main');
+      const message = make('p', 'workspace-load-error', '工作区加载失败，请刷新后重试。');
+      message.setAttribute('role', 'alert');
+      target?.prepend(message);
+      return;
+    }
     document.documentElement.removeAttribute('data-smutek-editing');
     showLoginHint();
   }

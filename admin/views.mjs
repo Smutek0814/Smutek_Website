@@ -167,6 +167,7 @@ const PAGE_ACTION = {
 };
 
 export function layout({ title, active, user, boot, content, bare = false }) {
+  if (boot?.workspace) return { title, active, boot, content };
   // 序号贯穿全部分组（01–13），分组之间只用 1px 细线分隔，不再写文字标签。
   let navNo = 0;
   const nav = NAV_GROUPS.map((group, groupIndex) => {
@@ -460,18 +461,21 @@ export function dashboardPage({ user, boot }) {
 
 export function listPage({ user, boot, collection, entries, trash = [] }) {
   const col = COLLECTIONS[collection];
+  const editorBase = boot.workspace ? `/admin/edit/manage/${collection}` : `/admin/${collection}`;
+  const trailingSlash = boot.workspace ? '/' : '';
   const rows = entries
     .map((e) => {
       const draft = e.data.draft ? '<span class="badge badge--draft">草稿</span>' : '<span class="badge badge--pub">已发布</span>';
       const date = e.data.date ? esc(e.data.date) : '—';
       const title = esc(e.data.title || e.id);
+      const editHref = `${editorBase}/edit${trailingSlash}?path=${encodeURIComponent(e.id)}`;
       return `<tr>
-        <td class="cell-title"><a href="/admin/${collection}/edit?path=${encodeURIComponent(e.id)}">${title}</a></td>
+        <td class="cell-title"><a href="${editHref}">${title}</a></td>
         <td>${draft}</td>
         <td class="cell-date">${date}</td>
         <td class="cell-path"><code>${esc(e.id)}</code></td>
         <td class="cell-actions">
-          <a class="btn btn--sm" href="/admin/${collection}/edit?path=${encodeURIComponent(e.id)}">编辑</a>
+          <a class="btn btn--sm" href="${editHref}">编辑</a>
           <button type="button" class="btn btn--sm btn--danger" data-delete="${esc(e.id)}" data-collection="${collection}">删除</button>
         </td>
       </tr>`;
@@ -494,6 +498,7 @@ export function listPage({ user, boot, collection, entries, trash = [] }) {
   const content = `
     <header class="page__head page__head--row">
       <div><h1>${esc(col.label)}</h1><p>共 ${entries.length} 篇${collection === 'posts' ? '，URL 由路径决定' : ''}。删除的内容会移入回收站，可随时恢复。</p></div>
+      ${boot.workspace ? `<a class="btn btn--primary" href="${editorBase}/new/">${PAGE_ACTION[collection].label}</a>` : ''}
     </header>
     <div class="card">
       <div class="table-wrap" role="region" tabindex="0" aria-label="数据表格"><table class="table">
@@ -1013,7 +1018,7 @@ export function musicPage({ user, boot, tracks }) {
         <p>拖拽音频文件到此处（mp3 / flac / wav / m4a / ogg / aac，≤ 30MB），或</p>
         <label class="btn btn--primary"><input type="file" id="music-upload-input" accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac" hidden />选择音频</label>
       </div>
-      <div class="field__row" style="margin-top:14px">
+      <div class="field__row music-upload-fields" style="margin-top:14px">
         <label class="field" style="flex:1"><span class="field__label">曲名（留空用文件名）</span><input class="input" id="music-up-title" /></label>
         <label class="field" style="flex:1"><span class="field__label">歌手</span><input class="input" id="music-up-artist" /></label>
         <label class="field" style="flex:1"><span class="field__label">封面图链接（选填）</span><input class="input" id="music-up-cover" /></label>

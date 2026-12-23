@@ -1,8 +1,8 @@
 /* 可视化编辑层：只在 html[data-smutek-editing] 下显示，全部类名带 smutek- 前缀。
    颜色与字体直接使用前台 CSS 变量，保持同一设计语言。 */
 
-html[data-smutek-editing] [data-smutek-edit],
-html[data-smutek-editing] [data-smutek-item] {
+html[data-smutek-editing]:not([data-workspace-browse]) [data-smutek-edit],
+html[data-smutek-editing]:not([data-workspace-browse]) [data-smutek-item] {
   cursor: pointer;
 }
 
@@ -504,4 +504,184 @@ html[data-smutek-editing] .smutek-add-inline {
   .smutek-toast {
     transition: none;
   }
+}
+
+.smutek-workspace-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 0 16px;
+}
+.smutek-panel--inline {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-height: none;
+  margin-block: 16px;
+}
+.smutek-panel--inline textarea {
+  min-height: 15rem;
+}
+.smutek-workspace-log {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+.smutek-workspace-preview {
+  width: 100%;
+  min-height: 16rem;
+  background: white;
+}
+html[data-workspace-browse] :is(.smutek-section-handle, .smutek-add-inline, .smutek-item-bar, .smutek-outline, .smutek-workspace-tools) {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .smutek-toolbar {
+    flex-wrap: wrap;
+    width: max-content;
+    justify-content: center;
+  }
+  .smutek-panel:not(.smutek-panel--inline) {
+    inset: 0;
+    width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+.smutek-panel[hidden] { display: none; }
+
+.smutek-toolbar [data-action="publish"]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--brand) 84%, #17120f);
+  color: #fff;
+}
+.smutek-outline {
+  border: 1px dashed color-mix(in srgb, var(--brand) 68%, white);
+  border-radius: 10px;
+  box-shadow: none;
+  transition: none;
+}
+.smutek-outline__label {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  max-width: min(240px, 60vw);
+}
+.workspace-page [data-workspace-section] {
+  margin-block: 20px 112px;
+}
+.workspace-page .workspace-management {
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  box-shadow: none;
+}
+.workspace-management .smutek-panel__body {
+  overflow: visible;
+}
+.workspace-management .smutek-panel__head {
+  padding-bottom: 8px;
+}
+.workspace-management .smutek-panel__foot:empty { display: none; }
+.workspace-hero-words__controls, .workspace-document__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.workspace-contextual {
+  width: min(100%, 38rem);
+  border-radius: 14px;
+  text-align: start;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+.workspace-contextual .smutek-panel__body { gap: 10px; }
+.workspace-contextual input {
+  width: 100%;
+  padding: 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.workspace-document {
+  display: grid;
+  gap: 8px;
+}
+.workspace-document__toolbar {
+  padding: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.workspace-document :is(.workspace-document__input, .workspace-document__preview) {
+  width: 100%;
+  min-height: clamp(16rem, 45vh, 34rem);
+}
+.workspace-document__input {
+  padding: 14px;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: 400 15px/1.8 var(--font-mono, monospace);
+}
+.workspace-document__preview { background: white; border: 1px solid var(--border); }
+.workspace-document [hidden] { display: none; }
+.workspace-load-error {
+  padding: 12px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.workspace-search { display: grid; gap: 10px; max-width: 36rem; }
+@media (max-width: 640px) {
+  .smutek-toolbar__status { display: inline-flex; }
+}
+
+html[data-theme="dark"] .smutek-toolbar [data-action="publish"] {
+  color: #23130d;
+}
+html[data-theme="dark"] .smutek-toolbar [data-action="publish"]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--brand) 88%, white);
+  color: #23130d;
+}
+
+/* 同一套控件也用于图文画布中的媒体选择和写作工具。 */
+.smutek-panel__body :is(button:not([class]), input[type="file"]) {
+  min-height: 36px;
+  border-radius: 8px;
+  font: inherit;
+}
+.smutek-panel__body button:not([class]) {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.smutek-panel__body button:not([class]):hover {
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+}
+.smutek-panel__body input[type="file"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+}
+.smutek-panel__body input[type="file"]::file-selector-button,
+.workspace-native input[type="file"]::file-selector-button {
+  margin-inline-end: 8px;
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
 }

@@ -86,7 +86,7 @@ export function initMusicSort(table, { select, changed, dragging, signal }) {
       clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
       [...clone.cells].forEach((cell, i) => { cell.style.width = `${row.cells[i].getBoundingClientRect().width}px`; });
       const body = document.createElement('tbody');
-      body.append(clone); ghost.append(body); document.body.append(ghost);
+      body.append(clone); ghost.append(body); (document.querySelector('[data-workspace-native]') || document.body).append(ghost);
       row.classList.add('music-sort-placeholder');
       document.documentElement.classList.add('music-sorting');
       handle.setAttribute('aria-pressed', 'true');

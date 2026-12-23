@@ -1,6 +1,7 @@
 # Dependencies and build caches
 node_modules/
 dist/
+.editor-dist/
 .astro/
 .cache/
 *.tsbuildinfo

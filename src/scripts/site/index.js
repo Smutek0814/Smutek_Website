@@ -42,7 +42,7 @@ let navLastY = 0;
 const syncNav = (nav, { force = false } = {}) => {
   const y = window.scrollY;
   nav.toggleAttribute('data-scrolled', y > 8);
-  if (isEditing()) {
+  if ((isEditing() && !location.pathname.startsWith('/admin/edit/')) || nav.hasAttribute('data-menu-open')) {
     // 编辑态始终保留图标与文字，方便按位置找到入口。
     nav.removeAttribute('data-compact');
     return;
@@ -113,7 +113,7 @@ const initPage = () => {
   if (nav) syncNav(nav, { force: true });
   nav?.querySelectorAll('.atlas-nav__links a').forEach((link) => {
     const href = link.getAttribute('href');
-    const active = href === '/' ? location.pathname === '/' : location.pathname.startsWith(href);
+    const active = href === '/' || href === '/admin/edit/' ? location.pathname === href : location.pathname.startsWith(href);
     if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   });
   // 编辑态不启动 Lenis / GSAP：元素保持静态位置，点击目标才稳定。
@@ -132,3 +132,4 @@ initSwCleanup();
 document.addEventListener('astro:before-swap', () => controller?.abort());
 document.addEventListener('astro:after-swap', initPage);
 document.addEventListener('astro:page-load', initPage);
+if (location.pathname.startsWith('/admin/edit/')) initPage();

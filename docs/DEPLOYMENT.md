@@ -63,6 +63,10 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
+    location /_editor-assets/ {
+        proxy_pass http://127.0.0.1:4000;
+    }
+
     location /admin-assets {
         proxy_pass http://127.0.0.1:4000;
         proxy_set_header Host $host;
@@ -118,6 +122,8 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now blog-admin
 sudo systemctl status blog-admin
 ```
+
+首次部署或升级后台程序时，在项目根目录执行 `npm run build:editor`，再启动或重启后台。使用 `npm run admin` 启动时会自动执行这一步。仅发布博客内容时沿用日常构建发布流程。
 
 > 若构建/写文件报权限错误，确认运行服务的用户对 `/var/www/blog`（尤其 `src/content/`、`public/uploads/`、`releases/`、`dist/`）有写权限。
 

@@ -7,7 +7,7 @@
 | 配置管理员账号、外观、站点内容和音乐 | [配置与使用](CONFIGURATION.md) |
 | 部署服务器、发布版本、回滚或恢复备份 | [部署与备份](DEPLOYMENT.md) |
 | 修改源码、查内容字段和运行检查 | [开发与测试](DEVELOPMENT.md) |
-| 维护前台的就地编辑、保存和发布 | [前台可视化编辑方案](VISUAL-EDITOR-PLAN.md) |
+| 维护后台可视化工作区、编辑流程和联调 | [后台工作区](DEVELOPMENT.md#后台工作区) · [迁移记录](VISUAL-EDITOR-FULL-MIGRATION.md) |
 | 排查内容存储、发布和前台稳定性 | [稳定性审查](STABILITY-AUDIT-2026-12-22.md) |
 | 对接公开与管理接口 | [API 参考](API.md) |
 | 配置评论、审核与通知 | [评论系统](COMMENTS.md) |

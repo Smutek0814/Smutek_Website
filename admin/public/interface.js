@@ -71,7 +71,7 @@ export function openDialog(title, { width, command = false } = {}) {
   const foot = make('footer', 'pearl-dialog__foot');
   panel.append(head, body, foot);
   cover.append(panel);
-  document.body.append(cover);
+  (document.querySelector('[data-workspace-native]') || document.body).append(cover);
   const app = document.querySelector('.app');
   const lower = overlays.at(-1);
   if (lower) lower.panel.inert = true;
@@ -176,7 +176,7 @@ let toastHost;
 export function notify(message, isError = false) {
   if (!toastHost) {
     toastHost = make('div', 'pearl-toast-stack');
-    document.body.append(toastHost);
+    (document.querySelector('[data-workspace-native]') || document.body).append(toastHost);
   }
   const card = make('div', `pearl-toast${isError ? ' is-error' : ''}`);
   card.setAttribute('role', isError ? 'alert' : 'status');
@@ -397,7 +397,7 @@ function showPopover(trigger, items) {
     });
     menu.append(button);
   }
-  document.body.append(menu);
+  (document.querySelector('[data-workspace-native]') || document.body).append(menu);
   trigger.setAttribute('aria-expanded', 'true');
   appear(menu, 'pop');
   menu.querySelector('button')?.focus();
@@ -605,7 +605,7 @@ function enhanceSelect(select, signal) {
         });
         pop.append(button);
       }
-      document.body.append(pop);
+      (document.querySelector('[data-workspace-native]') || document.body).append(pop);
       trigger.setAttribute('aria-expanded', 'true');
       appear(pop, 'pop');
       pop.querySelector('[aria-selected="true"]')?.focus();
@@ -772,7 +772,7 @@ function enhanceHover(root, signal) {
         left: `${Math.max(12, Math.min(r.left, innerWidth - 320))}px`,
         top: `${Math.max(12, Math.min(r.bottom + 8, innerHeight - 270))}px`,
       });
-      document.body.append(preview);
+      (document.querySelector('[data-workspace-native]') || document.body).append(preview);
       appear(preview, 'pop');
     }, 300);
   };

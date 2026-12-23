@@ -1,0 +1,135 @@
+/* 公共主题的颜色在工作区之外求值，再提供给原管理组件。 */
+.workspace-native-page {
+  --management-bg: var(--bg);
+  --management-surface: var(--surface);
+  --management-text: var(--text);
+  --management-muted: var(--text-muted);
+  --management-border: var(--border);
+  --management-accent: var(--brand);
+  --management-accent-soft: var(--brand-soft);
+  --management-on-accent: white;
+}
+
+html[data-theme="dark"] .workspace-native-page {
+  --management-on-accent: #26140e;
+}
+
+.workspace-native[data-workspace-native] {
+  --bg: var(--management-bg);
+  --surface: var(--management-surface);
+  --surface-muted: color-mix(in srgb, var(--management-bg) 94%, var(--management-text));
+  --surface-raised: var(--surface);
+  --text: var(--management-text);
+  --text-muted: var(--management-muted);
+  --border: var(--management-border);
+  --border-strong: color-mix(in srgb, var(--border) 70%, var(--text));
+  --primary: var(--management-accent);
+  --primary-soft: var(--management-accent-soft);
+  --brand: var(--management-accent);
+  --card-paper: var(--management-surface);
+  --button-text-on-accent: var(--management-on-accent);
+  --radius: 14px;
+  color: var(--text);
+  font-family: var(--font-body, system-ui);
+}
+
+.workspace-native-page #main {
+  max-width: 76rem;
+  padding-block: 104px 72px;
+}
+
+.workspace-native > .main {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: min(68vh, 50rem);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.workspace-native > .workspace-native-toolbar {
+  position: static;
+  width: fit-content;
+  max-width: 100%;
+  margin: 22px 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  transform: none;
+  box-shadow: none;
+}
+
+.workspace-native .page__head {
+  gap: 20px;
+  margin: 0 0 24px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-native .page__head h1 {
+  margin: 0 0 6px;
+  font: 650 clamp(1.65rem, 3vw, 2.55rem)/1.13 var(--font-body, system-ui);
+  letter-spacing: -.035em;
+}
+
+.workspace-native .page__head p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .92rem;
+}
+
+.workspace-native .card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.workspace-native .card + .card { margin-top: 14px; }
+.workspace-native .dash-grid > .card { margin-top: 0; }
+.workspace-native #dash-root.is-loading { opacity: 1; }
+.workspace-native .page__head::after { content: none; }
+.workspace-native .btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--button-text-on-accent);
+}
+.workspace-native .btn--primary:hover {
+  background: color-mix(in srgb, var(--primary) 85%, var(--text));
+  color: var(--button-text-on-accent);
+}
+.workspace-native .table-wrap { max-width: 100%; overflow-x: auto; }
+.workspace-native .pearl-overlay,
+.workspace-native .modal { z-index: 110; }
+.workspace-native .pearl-toast-stack { z-index: 120; }
+.workspace-native :is(.input, .btn, .seg button):focus-visible {
+  outline: 2px solid var(--management-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .workspace-native-page #main { width: calc(100% - 28px); padding-block: 81px 76px; }
+  .workspace-native .page__head--row { align-items: flex-start; flex-direction: column; }
+  .workspace-native .page__head { margin-bottom: 18px; }
+  .workspace-native .dash-controls { flex-wrap: wrap; }
+  .workspace-native .music-upload-fields { flex-direction: column; align-items: stretch; }
+  .workspace-native .kv-row { flex-wrap: wrap; }
+  .workspace-native .kv-row .input { flex-basis: 100%; }
+  .workspace-native .card { min-width: 0; }
+}
+
+.management-media-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  align-self: end;
+  margin-block: -4px 12px;
+}
+.management-media-actions .management-media-select {
+  width: auto;
+  max-width: 100%;
+  min-width: 10rem;
+}
+.workspace-native .input[type="file"] { max-width: 100%; }

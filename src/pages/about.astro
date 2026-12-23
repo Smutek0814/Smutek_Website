@@ -6,7 +6,7 @@ import { editAttrs } from '../lib/edit-attrs';
 import { sortPosts, site } from '../lib/posts';
 import { getPublishedPosts } from '../lib/posts';
 
-const posts = sortPosts(await getPublishedPosts());
+const posts = sortPosts(Astro.props.posts ?? await getPublishedPosts());
 const postCount = posts.length;
 const firstYear = posts.reduce((min, post) => {
   const year = post.data.date?.getFullYear();

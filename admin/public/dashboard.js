@@ -22,7 +22,7 @@ function tipEl() {
     el.id = 'dash-tip';
     el.className = 'dash-tip';
     el.hidden = true;
-    document.body.append(el);
+    (document.querySelector('[data-workspace-native]') || document.body).append(el);
   }
   return el;
 }

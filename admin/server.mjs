@@ -31,6 +31,8 @@ const build = await import('./lib/build.mjs');
 const backup = await import('./lib/backup.mjs');
 const { renderPreview } = await import('./lib/preview.mjs');
 const views = await import('./views.mjs');
+const { renderWorkspace } = await import('./lib/workspace.mjs');
+const legacyAdmin = process.env.BLOG_LEGACY_ADMIN === 'true';
 const siteData = await import('./lib/site-data.mjs');
 const commentsLib = await import('./lib/comments.mjs');
 const { findMediaReferences } = await import('./lib/media-references.mjs');
@@ -301,9 +303,50 @@ const currentBoot = (req) => ({
   user: req.session.user,
   csrfToken: req.session.csrfToken,
   currentRelease: build.currentRelease(),
+  workspace: req.path.startsWith('/admin/edit/manage/'),
 });
 
+const sendAdminPage = (req, res, next, page) => typeof page === 'string'
+  ? res.send(page)
+  : renderWorkspace(req, res, next, page);
+
+// 将原管理组件样式限制在工作区内，前台画布继续使用博客主题。
+const managementStyles = ['admin.css', 'pearl.css', 'studio.css', 'content-editor.css', 'editorial.css'];
+app.get('/admin-assets/workspace-native.css', (_req, res, next) => {
+  try {
+    const css = managementStyles.map((name) => fs.readFileSync(path.join(ROOT, 'admin/public', name), 'utf8'))
+      .join('\n')
+      .replace(/^\s*@import[\s\S]*?;/gm, '')
+      .replace(/:root(\[[^\]]+\])/g, 'html$1 :scope')
+      .replace(/:root\b/g, ':scope');
+    res.type('css').set('Cache-Control', 'no-cache').send('@scope (.workspace-native) {\n' + css + '\n}');
+  } catch (error) { next(error); }
+});
+
+app.use('/_editor-assets', express.static(path.join(ROOT, '.editor-dist/client/_editor-assets'), { immutable: true, maxAge: '1y' }));
+app.get(/^\/admin\/edit$/, requirePageAuth, (req, res) => res.redirect('/admin/edit/' + req.originalUrl.slice(req.path.length)));
+
+const workspaceDestinations = {
+  '/admin/posts': '/archive/', '/admin/notes': '/notes/', '/admin/projects': '/projects/',
+  '/admin/friends': '/friends/', '/admin/links': '/manage/links/', '/admin/nav-links': '/nav/',
+  '/admin/site-content': '/manage/settings/', '/admin/media': '/manage/media/', '/admin/music': '/manage/music/',
+  '/admin/announcements': '/manage/announcements/', '/admin/comments': '/manage/comments/',
+  '/admin/comment-settings': '/manage/commentSettings/', '/admin/site-stats': '/manage/stats/',
+  '/admin/stats': '/manage/stats/', '/admin/build': '/manage/release/',
+};
+app.get('/admin/*', requirePageAuth, (req, res, next) => {
+  if (legacyAdmin || req.path.startsWith('/admin/edit/')) return next();
+  const match = req.path.match(/^\/admin\/(posts|notes)\/(new|edit)\/?$/);
+  if (match) {
+    if (match[2] === 'new') return res.redirect('/admin/edit/write/' + match[1] + '/');
+    const query = new URLSearchParams({ compose: match[1] });
+    if (match[2] === 'edit' && typeof req.query.path === 'string') query.set('id', req.query.path);
+    return res.redirect('/admin/edit' + workspaceDestinations['/admin/' + match[1]] + '?' + query);
+  }
+  return res.redirect('/admin/edit' + (workspaceDestinations[req.path.replace(/\/$/, '')] ?? '/') + req.originalUrl.slice(req.path.length));
+});
 app.get('/admin', requirePageAuth, wrap(async (req, res) => {
+  if (!legacyAdmin) return res.redirect('/admin/edit/');
   // 仪表盘首屏数据在服务端一次算好放进 boot（访问/内容/评论/服务器/构建），
   // 浏览器拿到 HTML 直接填卡片；之后的手动/自动刷新走 /api/manage/dashboard。
   // fast 模式：服务器监控指标取缓存/瞬时值，避免 PowerShell 采样拖慢首屏。
@@ -316,45 +359,53 @@ app.get('/admin', requirePageAuth, wrap(async (req, res) => {
   );
 }));
 
-// 仪表盘刷新接口：与首屏同一份聚合口径（后台登录后可用）。
-app.get('/api/manage/dashboard', requireApiAuth, wrap(async (_req, res) => {
+app.get('/admin/edit/manage/dashboard/', requirePageAuth, wrap(async (req, res, next) => {
   const { dashboardData } = await import('./lib/dashboard.mjs');
-  res.json(await dashboardData());
+  return sendAdminPage(req, res, next, views.dashboardPage({
+    user: req.session.user,
+    boot: { ...currentBoot(req), dash: await dashboardData({ fast: true }) },
+  }));
 }));
 
-app.get('/admin/:collection', requirePageAuth, wrap(async (req, res, next) => {
+// 仪表盘刷新接口：与首屏同一份聚合口径（后台登录后可用）。
+app.get('/api/manage/dashboard', requireApiAuth, wrap(async (req, res) => {
+  const { dashboardData } = await import('./lib/dashboard.mjs');
+  res.json(await dashboardData({ fast: req.query.fast === '1' }));
+}));
+
+app.get(['/admin/:collection', '/admin/edit/manage/:collection/'], requirePageAuth, wrap(async (req, res, next) => {
   const collection = req.params.collection;
   // 不是内容集合（如 /admin/media、/admin/build）——交由在这个通用路由之后
   // 注册的特定路由处理。
   if (!content.COLLECTIONS[collection]) return next();
   const entries = content.listEntries(collection);
-  res.send(views.listPage({ user: req.session.user, boot: currentBoot(req), collection, entries, trash: content.listTrash(collection) }));
+  return sendAdminPage(req, res, next, views.listPage({ user: req.session.user, boot: currentBoot(req), collection, entries, trash: content.listTrash(collection) }));
 }));
 
-app.get('/admin/:collection/new', requirePageAuth, wrap(async (req, res) => {
+app.get(['/admin/:collection/new', '/admin/edit/manage/:collection/new/'], requirePageAuth, wrap(async (req, res, next) => {
   const collection = req.params.collection;
   if (!content.COLLECTIONS[collection]) return res.status(404).send('Not found');
-  res.send(
+  return sendAdminPage(req, res, next,
     views.editorPage({ user: req.session.user, boot: { ...currentBoot(req), collection, isNew: true }, collection, entry: null, isNew: true }),
   );
 }));
 
-app.get('/admin/:collection/edit', requirePageAuth, wrap(async (req, res) => {
+app.get(['/admin/:collection/edit', '/admin/edit/manage/:collection/edit/'], requirePageAuth, wrap(async (req, res, next) => {
   const collection = req.params.collection;
   if (!content.COLLECTIONS[collection]) return res.status(404).send('Not found');
   const entry = content.getEntry(collection, String(req.query.path || ''));
   if (!entry) return res.status(404).send('内容不存在');
-  res.send(
+  return sendAdminPage(req, res, next,
     views.editorPage({ user: req.session.user, boot: { ...currentBoot(req), collection, isNew: false, originalId: entry.id }, collection, entry, isNew: false }),
   );
 }));
 
-app.get('/admin/media', requirePageAuth, wrap(async (req, res) => {
-  res.send(views.mediaPage({ user: req.session.user, boot: currentBoot(req), files: listMedia() }));
+app.get(['/admin/media', '/admin/edit/manage/media/'], requirePageAuth, wrap(async (req, res, next) => {
+  return sendAdminPage(req, res, next, views.mediaPage({ user: req.session.user, boot: currentBoot(req), files: listMedia() }));
 }));
 
-app.get('/admin/build', requirePageAuth, wrap(async (req, res) => {
-  res.send(
+app.get(['/admin/build', '/admin/edit/manage/release/'], requirePageAuth, wrap(async (req, res, next) => {
+  return sendAdminPage(req, res, next,
     views.buildPage({
       user: req.session.user,
       boot: currentBoot(req),
@@ -380,18 +431,18 @@ app.post('/api/backup/config', requireApiAuth, requireCsrf, wrap(async (req, res
 // —— 动态模块的后台页面 ——
 // 这些路径形如 /admin/xxx，会被上面的 /admin/:collection 通用路由先行匹配，
 // 但其不在 COLLECTIONS 中会 next() 到这里（与 /admin/media、/admin/build 同理）。
-app.get('/admin/site-content', requirePageAuth, wrap(async (req, res) => {
-  res.send(views.siteContentPage({ user: req.session.user, boot: currentBoot(req), profile: siteData.getProfile() }));
+app.get(['/admin/site-content', '/admin/edit/manage/settings/'], requirePageAuth, wrap(async (req, res, next) => {
+  return sendAdminPage(req, res, next, views.siteContentPage({ user: req.session.user, boot: currentBoot(req), profile: siteData.getProfile() }));
 }));
 
-app.get('/admin/projects', requirePageAuth, wrap(async (req, res) => {
+app.get(['/admin/projects', '/admin/edit/manage/projects/'], requirePageAuth, wrap(async (req, res, next) => {
   const { listProjects } = await import('./lib/projects.mjs');
-  res.send(views.projectsPage({ user: req.session.user, boot: currentBoot(req), projects: listProjects() }));
+  return sendAdminPage(req, res, next, views.projectsPage({ user: req.session.user, boot: currentBoot(req), projects: listProjects() }));
 }));
 
 // 导航与友链合并为一页管理；旧地址重定向，书签不失效。
-app.get('/admin/links', requirePageAuth, wrap(async (req, res) => {
-  res.send(
+app.get(['/admin/links', '/admin/edit/manage/links/'], requirePageAuth, wrap(async (req, res, next) => {
+  return sendAdminPage(req, res, next,
     views.linksPage({
       user: req.session.user,
       boot: currentBoot(req),
@@ -403,19 +454,19 @@ app.get('/admin/links', requirePageAuth, wrap(async (req, res) => {
 app.get('/admin/nav-links', requirePageAuth, (_req, res) => res.redirect('/admin/links'));
 app.get('/admin/friends', requirePageAuth, (_req, res) => res.redirect('/admin/links'));
 
-app.get('/admin/music', requirePageAuth, wrap(async (req, res) => {
+app.get(['/admin/music', '/admin/edit/manage/music/'], requirePageAuth, wrap(async (req, res, next) => {
   const { listTracks } = await import('./lib/music.mjs');
-  res.send(views.musicPage({ user: req.session.user, boot: currentBoot(req), tracks: listTracks() }));
+  return sendAdminPage(req, res, next, views.musicPage({ user: req.session.user, boot: currentBoot(req), tracks: listTracks() }));
 }));
 
-app.get('/admin/announcements', requirePageAuth, wrap(async (req, res) => {
-  res.send(views.announcementsPage({ user: req.session.user, boot: currentBoot(req), items: siteData.getAnnouncements() }));
+app.get(['/admin/announcements', '/admin/edit/manage/announcements/'], requirePageAuth, wrap(async (req, res, next) => {
+  return sendAdminPage(req, res, next, views.announcementsPage({ user: req.session.user, boot: currentBoot(req), items: siteData.getAnnouncements() }));
 }));
 
-app.get('/admin/comments', requirePageAuth, wrap(async (req, res) => {
+app.get(['/admin/comments', '/admin/edit/manage/comments/'], requirePageAuth, wrap(async (req, res, next) => {
   const status = String(req.query.status || 'all');
   const keyword = String(req.query.keyword || '');
-  res.send(
+  return sendAdminPage(req, res, next,
     views.commentsPage({
       user: req.session.user,
       boot: currentBoot(req),
@@ -426,17 +477,17 @@ app.get('/admin/comments', requirePageAuth, wrap(async (req, res) => {
   );
 }));
 
-app.get('/admin/comment-settings', requirePageAuth, wrap(async (req, res) => {
-  res.send(views.commentSettingsPage({ user: req.session.user, boot: currentBoot(req), settings: await commentService.settings(), health: await commentService.health(), notifications: await commentService.notificationSettings() }));
+app.get(['/admin/comment-settings', '/admin/edit/manage/commentSettings/'], requirePageAuth, wrap(async (req, res, next) => {
+  return sendAdminPage(req, res, next, views.commentSettingsPage({ user: req.session.user, boot: currentBoot(req), settings: await commentService.settings(), health: await commentService.health(), notifications: await commentService.notificationSettings() }));
 }));
 // 旧后台书签继续跳转，旧服务入口不再提供协议。
 app.get(['/admin/twikoo', '/admin/twikoo-panel'], requirePageAuth, (_req, res) => res.redirect('/admin/comment-settings'));
 
 
 // —— 站点数据（开站日期 + 访客数据 + 访问统计，原「访问统计」页并入） ——
-app.get('/admin/site-stats', requirePageAuth, wrap(async (req, res) => {
+app.get(['/admin/site-stats', '/admin/edit/manage/stats/'], requirePageAuth, wrap(async (req, res, next) => {
   const { summary } = await import('./lib/stats.mjs');
-  res.send(
+  return sendAdminPage(req, res, next,
     views.siteStatsPage({
       user: req.session.user,
       boot: currentBoot(req),
@@ -493,6 +544,8 @@ app.post('/api/logout', requireCsrf, (req, res) => {
   });
 });
 
+app.get('/admin/edit/*', requirePageAuth, wrap(renderWorkspace));
+
 // —— 内容 API ——
 app.get('/api/list/:collection', requireApiAuth, wrap(async (req, res) => {
   const collection = req.params.collection;
@@ -504,18 +557,26 @@ app.get('/api/entry/:collection', requireApiAuth, wrap(async (req, res) => {
   const collection = req.params.collection;
   const entry = content.getEntry(collection, String(req.query.path || ''));
   if (!entry) return res.status(404).json({ error: '内容不存在' });
-  res.json({ entry });
+  res.json({ entry: { ...entry, revision: entryRevision(entry) } });
 }));
+
+const entryRevision = (entry) => crypto.createHash('sha256').update(entry.raw).digest('hex');
 
 app.post('/api/save/:collection', requireApiAuth, requireCsrf, wrap(async (req, res) => {
   const collection = req.params.collection;
   if (!content.COLLECTIONS[collection]) return res.status(400).json({ error: '未知的内容类型' });
-  const { id, originalId, fields, body } = req.body || {};
+  const { id, originalId, fields, body, revision } = req.body || {};
   let targetId = String(id || '').trim();
   if (!targetId) {
     targetId = content.suggestId(collection, fields?.title, fields?.date);
   }
   try {
+    if (originalId && typeof revision === 'string') {
+      const currentEntry = content.getEntry(collection, originalId);
+      if (!currentEntry || entryRevision(currentEntry) !== revision) {
+        return res.status(409).json({ error: '内容已在其他位置修改或删除，请核对后重新打开。' });
+      }
+    }
     const saved = content.saveEntry(collection, targetId, fields || {}, body || '', originalId || null);
     // Windows 文件名不允许 < > : " | ? * 这些字符，因此 slug 可能已被自动
     // 清洗——当最终路径与输入不一致时，要把这一点告知作者。

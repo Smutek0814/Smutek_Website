@@ -13,26 +13,48 @@ const items = [
   { href: '/friends/', label: '友情链接', en: 'Friends', icon: 'heart' },
   { href: '/about/', label: '关于作者', en: 'About', icon: 'smile-face' },
 ];
-const current = (href: string) => href === '/' ? Astro.url.pathname === '/' : Astro.url.pathname.startsWith(href);
+const prefix = Astro.locals.workspace ? '/admin/edit' : '';
+const workspaceItems = [
+  ['settings', '站点设置', 'sliders'], ['announcements', '公告', 'megaphone'],
+  ['media', '媒体', 'image'], ['music', '歌单', 'music'], ['comments', '评论', 'message'],
+  ['links', '链接管理', 'link'], ['projects', '项目管理', 'layers'],
+  ['dashboard', '仪表盘', 'chart'], ['release', '构建发布', 'upload'],
+];
+const pathname = Astro.url.pathname.slice(prefix.length) || '/';
+const current = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href);
 ---
-<header class="atlas-nav" data-site-header transition:persist="site-navigation" transition:animate="none">
+<header class:list={['atlas-nav', { 'atlas-nav--workspace': prefix }]} data-site-header transition:persist="site-navigation" transition:animate="none">
   <!-- 齐顶磨砂栏：整条贴边、与正文同宽的内层容器。滚动由 src/scripts/site/index.js 驱动：
        向下滚收成仅图标矮栏（data-compact），向上滚与回顶恢复图标+文字；
        底边进度线由 progress.js 写入。定案见 docs/NAV-ADMIN-REDESIGN.md（路 C 与第七节）。 -->
   <div class="atlas-nav__inner">
-    <a class="atlas-brand" href="/" aria-label={`${site.author} 首页`} data-magnetic>
+    <a class="atlas-brand" href={prefix + '/'} aria-label={`${site.author} 首页`} data-magnetic>
       <img class="atlas-brand__avatar" src={site.avatar} alt="" width="38" height="38" {...editAttrs('presentation.avatar', 'media')} /><span><span {...editAttrs('presentation.author')}>{site.author}</span><small {...editAttrs('presentation.brandCaption')}>{presentation.brandCaption}</small></span>
     </a>
     <nav class="atlas-nav__links" aria-label="主导航">
       {items.map((item) => (
-        <a href={item.href} aria-label={item.label} aria-current={current(item.href) ? 'page' : undefined} title={`${item.label} · ${item.en}`}>
+        <a href={prefix + item.href} aria-label={item.label} aria-current={current(item.href) ? 'page' : undefined} title={`${item.label} · ${item.en}`}>
           <Icon name={item.icon} size={17} class="atlas-nav__icon" />
           <span class="atlas-nav__label">{item.label}</span>
         </a>
       ))}
     </nav>
+    {prefix && [false, true].map((mobile) => (
+      <nav class:list={['workspace-navigation', mobile ? 'workspace-navigation--menu' : 'atlas-nav__links']}
+        aria-label="后台管理" id={mobile ? 'workspace-management-menu' : undefined} popover={mobile ? 'auto' : undefined}>
+        {workspaceItems.map(([key, label, icon]) => {
+          const href = '/manage/' + key + '/';
+          return <a href={prefix + href} aria-label={label} title={label} aria-current={current(href) ? 'page' : undefined}>
+            <Icon name={icon} size={17} class="atlas-nav__icon" />
+            <span class={mobile ? undefined : 'atlas-nav__label'}>{label}</span>
+          </a>;
+        })}
+      </nav>
+    ))}
     <div class="atlas-nav__tools">
-      <a href="/search/" class="atlas-icon" aria-label="搜索" aria-keyshortcuts="/ Meta+K" title="搜索（/）"><Icon name="search" size={19} /></a>
+      {prefix && <button type="button" class="atlas-icon workspace-navigation-toggle" popovertarget="workspace-management-menu"
+        aria-label="后台管理" title="后台管理"><Icon name="sliders" size={19} /></button>}
+      <a href={prefix + "/search/"} class="atlas-icon" aria-label="搜索" aria-keyshortcuts="/ Meta+K" title="搜索（/）"><Icon name="search" size={19} /></a>
       <button type="button" class="theme-toggle atlas-icon" data-theme-toggle aria-label="切换主题模式" title="切换明暗主题"><Icon name="sun" class="theme-toggle__sun" size={19} /><Icon name="moon" class="theme-toggle__moon" size={19} /><Icon name="monitor" class="theme-toggle__auto" size={19} /></button>
     </div>
   </div>

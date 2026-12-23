@@ -39,6 +39,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: 隔离后台视觉与交互回归
         run: npm run test:admin-ui
+      - name: 可视化工作区回归
+        run: npm run test:editor-workspace
       - uses: actions/upload-artifact@v4
         if: always()
         with:

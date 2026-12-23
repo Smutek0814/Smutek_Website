@@ -50,6 +50,16 @@ Markdown 与 JSON 采用同目录临时文件 + 重命名提交。JSON 读改写
 
 锁目录超过 15 分钟且无有效属主时，下一次构建或回滚会尝试一次清理。存活进程仍持锁，清理失败时保留错误。发布与回滚要求目标包含 `index.html` 文件。若 `current` 为实体目录，发布先准备新链接，再把原目录改名为 `current.legacy-<时间>`。切换失败时尝试恢复原件，恢复失败应按日志检查保留路径。
 
+## 后台工作区
+
+`npm run admin` 会先构建 Astro 编辑工作区，再启动 Express。生产环境直接运行 `node admin/server.mjs` 前，先执行 `npm run build:editor`。工作区产物放在 `.editor-dist`，由既有会话保护，公开构建仍写入 `dist`，发布切换仍使用 `current`。
+
+`/admin` 登录后进入 `/admin/edit/`。可视化画布复用前台组件，浏览与编辑状态随同标签页导航保留。文章、随笔和项目共用 Markdown 文档编辑器，正文修改用源文件版本校验阻止过期表单覆盖。
+
+管理入口和博客页面位于同一行顶部导航，窄屏下可从顶栏的「后台管理」菜单打开。`/admin/edit/manage/` 下的设置、公告、媒体、歌单、评论、链接、项目、仪表盘和发布页复用 `admin/views.mjs` 的完整视图与现有管理接口，接入 Astro 工作区布局。管理组件样式限定在 `[data-workspace-native]`，使用 `admin/public/editor/management.css` 与博客主题衔接。文章归档和日常碎片可以进入完整内容列表、回收站和写作工具。旧管理链接重定向时保留筛选参数。
+
+运行 `npm run test:editor-workspace` 验证登录、会话、头像上传、公告保存、评论筛选、发布失败反馈以及文档编辑。
+
 ## 主要实现位置
 
 | 能力 | 入口 |

@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../../src/layouts/BaseLayout.astro';
+interface Props { title: string; section?: string }
+const { title, section } = Astro.props;
+---
+<BaseLayout title={title} pageClass="spring-inner workspace-page">
+  <header class="page-header"><h1>{title}</h1></header>
+  {section && <div data-workspace-section={section}><p role="status" data-workspace-loading>正在加载…</p></div>}
+  <slot />
+</BaseLayout>

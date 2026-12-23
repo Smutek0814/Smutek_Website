@@ -131,10 +131,29 @@ const routeMotion = {
         set:html={JSON.stringify(schema).replace(/</g, '\\u003c')}
       />
     ))}
-    <ClientRouter />
+    {Astro.locals.workspace ? <meta name="robots" content="noindex, nofollow" /> : <ClientRouter />}
     <script is:inline set:html={apiGuardSrc}></script>
     <script is:inline set:html={themeInitSrc}></script>
-    <script is:inline set:html={editBootstrapSrc}></script>
+    {Astro.locals.workspace && <script is:inline>
+      document.documentElement.setAttribute('data-smutek-editing', '');
+      import('/admin-assets/editor/editor.js').catch(() => {
+        const showFailure = () => {
+          const heading = document.createElement('p');
+          heading.setAttribute('role', 'alert');
+          heading.className = 'workspace-load-error';
+          heading.textContent = '编辑工具未加载。请刷新页面后重试。';
+          document.querySelector('main')?.prepend(heading);
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showFailure, { once: true });
+        else showFailure();
+      });
+    </script>}
+    {Astro.locals.workspace && <link rel="stylesheet" href="/admin-assets/editor/editor.css" />}
+    {Astro.locals.workspace?.management && <>
+      <link rel="stylesheet" href="/admin-assets/workspace-native.css" />
+      <link rel="stylesheet" href="/admin-assets/editor/management.css" />
+    </>}
+    {!Astro.locals.workspace && <script is:inline set:html={editBootstrapSrc}></script>}
   </head>
   <body class={pageClass}>
     <a class="skip-link" href="#main">跳到正文</a>
@@ -144,7 +163,7 @@ const routeMotion = {
       <slot />
     </main>
     <Footer />
-    <MusicPlayer />
+    {!Astro.locals.workspace?.management && <MusicPlayer />}
     <button type="button" class="to-top" data-to-top aria-label="回到顶部">
       <svg
         width="20"

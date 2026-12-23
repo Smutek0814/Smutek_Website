@@ -1,30 +1,115 @@
 {
-  "footer": {
-    "copyright": "",
-    "links": [],
-    "tagline": "",
-    "attribution": ""
-  },
-  "about": {
-    "socials": [],
-    "subs": [],
-    "lead": "",
-    "facts": []
+  "presentation": {
+    "siteName": "Smutek の 个人博客",
+    "author": "Smutek",
+    "description": "一个个人博客网站",
+    "avatar": "/uploads/avatar-b3ef3aa4447e.jpg",
+    "brandCaption": "MY BLOG",
+    "heroKicker": "=ᗜωᗜ=",
+    "heroIdentity": "个人博客 / 灵感与日常",
+    "heroWords": [
+      "Smutek",
+      "个人博客",
+      "My Blog",
+      "꒰ ⸝⸝ > ﹏ < ⸝⸝ ꒱",
+      "❀ ˖° (˶ˊ ᵕ ˋ˶) °˖ ❀"
+    ],
+    "heroAboutLabel": "关于我",
+    "scrollLabel": "慢慢往下看",
+    "writingTitle": "写下来的，\n都是片刻。",
+    "writingBody": "一些实践，一些想法。把走过的路和遇到的问题，慢慢写成自己的答案。",
+    "writingLinkLabel": "全部文章",
+    "statusTitle": "此时，\n还在生长。",
+    "statusBody": "让写作和创造成为日常。这是这个小站留下的足迹，也是下一次出发的起点。",
+    "statusLinkLabel": "看看日常",
+    "projectCardTitle": "想法，正在运行",
+    "projectCardBody": "工具、应用与小实验",
+    "bookmarkCardTitle": "值得收藏的角落",
+    "bookmarkCardBody": "让好用的东西，有处可寻",
+    "statusHeading": "把普通的日子，\n过成自己的",
+    "statusWords": [
+      "小小实验。",
+      "灵感花园。",
+      "独家记忆。"
+    ],
+    "projectsTitle": "让灵感，\n有迹可循。",
+    "projectsBody": "从一个念头到一个可以运行的作品。探索还没结束，欢迎来看看。",
+    "projectsLinkLabel": "所有项目",
+    "quoteText": "好奇心不必急着抵达，\n记录本身，就是一种答案。",
+    "quoteSignature": "KEEP EXPLORING · KEEP CREATING",
+    "footerQuote": "把好奇心留给世界，把日常留在这里。",
+    "featuredLimit": 6,
+    "projectsLimit": 6,
+    "showWriting": true,
+    "showStatus": true,
+    "showStats": true,
+    "showProjects": true,
+    "showQuote": true,
+    "defaultStyle": "life",
+    "defaultMode": "manual",
+    "defaultTheme": "auto",
+    "wallpaperMode": "random",
+    "navItems": [
+      "/",
+      "/archive/",
+      "/projects/",
+      "/notes/",
+      "/nav/",
+      "/friends/",
+      "/about/"
+    ]
   },
   "hero": {
-    "actionHref": "/archive/",
-    "actionLabel": "浏览文章",
-    "bio": "",
-    "eyebrow": "",
     "backgroundUrl": "",
-    "socials": [],
-    "title": ""
+    "eyebrow": "梁骏博",
+    "title": "主标题",
+    "bio": "这里是我的个人博客，分享着我的技术分享、心得体会等，还有我的一些闲聊话题...",
+    "actionLabel": "浏览文章",
+    "actionHref": "/archive/",
+    "socials": [
+      {
+        "icon": "github",
+        "label": "Smutek",
+        "href": "https://github.com/Smutek0814"
+      }
+    ]
   },
-  "presentation": {
-    "description": "",
-    "avatar": "/covers/fallback.svg",
-    "wallpaperMode": "gradient",
-    "author": "",
-    "siteName": "博客"
+  "about": {
+    "lead": "永远相信美好的事情<em>即将发生</em>",
+    "subs": [
+      "正文段落（每行一段）正文段落（每行一段）正文段落（每行一段）正文段落（每行一段）正文段落（每行一段）"
+    ],
+    "facts": [
+      "速览标签（每行一条）"
+    ],
+    "socials": [
+      {
+        "icon": "github",
+        "label": "Smutek",
+        "href": "https://github.com/Smutek0814"
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "头像旁标语",
+    "links": [
+      {
+        "icon": "github",
+        "label": "Smutek",
+        "href": "https://github.com/Smutek0814"
+      },
+      {
+        "icon": "bilibili",
+        "label": "Smutek0814",
+        "href": ""
+      },
+      {
+        "icon": "douyin",
+        "label": "Smutek",
+        "href": ""
+      }
+    ],
+    "copyright": "版权文字（{year} {author} 自动替换）",
+    "attribution": "归属文字（支持 &lt;a href=&quot;…&quot;&gt;、<em>、<strong>，其余标签会被转为纯文本）、"
   }
 }

@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export function startPreview({ port = 4413, quiet = false } = {}) {
+export function startPreview({ port = 4413, quiet = false, workspace = false } = {}) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-pearl-preview-'));
   fs.cpSync(path.join(root, 'admin'), path.join(sandbox, 'admin'), { recursive: true });
@@ -17,6 +17,11 @@ export function startPreview({ port = 4413, quiet = false } = {}) {
     path.join(root, 'src', 'styles', 'fonts.css'),
     path.join(sandbox, 'src', 'styles', 'fonts.css')
   );
+  if (workspace) {
+    fs.symlinkSync(path.join(root, '.editor-dist'), path.join(sandbox, '.editor-dist'), process.platform === 'win32' ? 'junction' : 'dir');
+    fs.mkdirSync(path.join(sandbox, 'public', 'uploads'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'public/covers/fallback.svg'), path.join(sandbox, 'public/uploads/preview-avatar.svg'));
+  }
   fs.writeFileSync(path.join(sandbox, 'package.json'), '{"type":"module"}');
   fs.symlinkSync(
     path.join(root, 'node_modules'),
@@ -31,6 +36,9 @@ export function startPreview({ port = 4413, quiet = false } = {}) {
       process.platform === 'win32' ? 'junction' : 'dir'
     );
   fs.mkdirSync(path.join(sandbox, 'data'), { recursive: true });
+  if (workspace) fs.writeFileSync(path.join(sandbox, 'data', 'profile.json'), JSON.stringify({
+    presentation: { siteName: '博客预览', author: 'Smutek', avatar: '/uploads/preview-avatar.svg' },
+  }));
   fs.mkdirSync(path.join(sandbox, 'scripts'), { recursive: true });
   fs.copyFileSync(path.join(root, 'scripts/prepare-release.mjs'), path.join(sandbox, 'scripts/prepare-release.mjs'));
   for (const collection of ['posts', 'notes']) {
@@ -44,8 +52,10 @@ export function startPreview({ port = 4413, quiet = false } = {}) {
     }
   }
   const days = {};
-  for (let i = 0; i < 32; i++)
-    days[new Date(Date.UTC(2026, 8, 12 + i)).toISOString().slice(0, 10)] = 20 + ((i * 37) % 160);
+  for (let i = 0; i < 32; i++) {
+    const stamp = workspace ? Date.now() + 8 * 3600000 - (31 - i) * 86400000 : Date.UTC(2026, 8, 12 + i);
+    days[new Date(stamp).toISOString().slice(0, 10)] = 20 + ((i * 37) % 160);
+  }
   fs.writeFileSync(
     path.join(sandbox, 'data', 'stats.json'),
     JSON.stringify({
@@ -143,6 +153,7 @@ export function startPreview({ port = 4413, quiet = false } = {}) {
       COOKIE_SECURE: 'false',
       NODE_ENV: 'development',
       BACKUP_ENABLED: 'false',
+      BLOG_LEGACY_ADMIN: workspace ? 'false' : 'true',
       BLOG_DATA_DIR: path.join(sandbox, 'data'),
       PUBLIC_TWIKOO_ENV_ID: '',
       TWIKOO_ENV_ID: '',
@@ -163,11 +174,11 @@ export function startPreview({ port = 4413, quiet = false } = {}) {
       parent = path.resolve(os.tmpdir());
     if (path.dirname(target) !== parent || !path.basename(target).startsWith('blog-pearl-preview-')) return;
     // Unlink junctions first so recursive cleanup never traverses the real workspace.
-    for (const relative of ['node_modules', 'public/fonts', 'current']) {
+    for (const relative of ['node_modules', '.editor-dist', 'public/fonts', 'current']) {
       const link = path.join(target, relative);
       if (fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(link);
     }
-    fs.rmSync(target, { recursive: true, force: true });
+    fs.rmSync(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   };
   child.on('exit', (code) => {
     cleanup();

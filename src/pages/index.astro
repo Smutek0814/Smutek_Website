@@ -11,14 +11,15 @@ import { getHero, getProjects, getPresentation } from '../lib/site-content';
 import { readWallpapers } from '../lib/wallpapers.mjs';
 const hero = getHero();
 const presentation = getPresentation();
-const posts = sortPosts(await getPublishedPosts());
+const posts = sortPosts(Astro.props.posts ?? await getPublishedPosts());
 const latest = sortPostsByDate(posts);
 const featured = [...posts.filter((p) => (p.data.sticky ?? 0) > 0), ...latest.filter((p) => !(p.data.sticky ?? 0))].slice(0, presentation.featuredLimit);
 const projects = getProjects().filter((project) => project.featured).slice(0, presentation.projectsLimit);
 const wallpapers = readWallpapers();
 const background = presentation.wallpaperMode === 'gradient' ? '' : presentation.wallpaperMode === 'fixed' ? hero.backgroundUrl : wallpapers[0] || hero.backgroundUrl;
 const videoBackground = /\.(mp4|webm|ogg|mov|m4v)(?:$|\?)/i.test(background);
-const typedWords = presentation.heroWords.length ? presentation.heroWords : [site.author, hero.title, '记录，慢慢生长。'];
+const typedWords = (presentation.heroWords.length ? presentation.heroWords : [site.author, hero.title, '记录，慢慢生长。']).filter((word: string) => word.trim());
+if (!typedWords.length) typedWords.push('记录，慢慢生长。');
 ---
 <BaseLayout title={site.name} description={site.description} pageClass="home-page">
   <section class="atlas-hero">

@@ -136,7 +136,7 @@ export function initDateTimePickers(signal) {
         <button type="button" class="btn btn--sm" data-act="now">${withTime() ? '此刻' : '今天'}</button>
         <button type="button" class="btn btn--sm btn--primary" data-act="ok">确定</button>
       </div>`;
-    document.body.append(pop);
+    (document.querySelector('[data-workspace-native]') || document.body).append(pop);
 
     // 定位在触发器正下方；靠近右/下边缘时翻转，保证面板不出屏。
     const rect = input.getBoundingClientRect();

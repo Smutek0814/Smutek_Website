@@ -224,6 +224,7 @@ export function manageRouter({ requireApiAuth, requireCsrf }) {
     res.set('Cache-Control', 'no-store').json({
       user: req.session?.user || null,
       csrfToken: req.session?.csrfToken || null,
+      workspace: process.env.BLOG_LEGACY_ADMIN !== 'true',
       release: current ? { name: current.name, label: current.label } : null,
       building: build.isBuilding(),
       lastBuild: last ? { status: last.status, finishedAt: last.finishedAt || null } : null,

@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../../../../src/layouts/BaseLayout.astro';
+import WorkspacePage from '../../../components/WorkspacePage.astro';
+import Home from '../../../../src/pages/index.astro';
+import Archive from '../../../../src/pages/archive.astro';
+import About from '../../../../src/pages/about.astro';
+import Notes from '../../../../src/pages/notes.astro';
+import Friends from '../../../../src/pages/friends.astro';
+import Navigation from '../../../../src/pages/nav.astro';
+import Projects from '../../../../src/pages/projects/index.astro';
+import Post from '../../../../src/pages/posts/[...slug].astro';
+import Project from '../../../../src/pages/projects/[slug].astro';
+import { getProjects } from '../../../../src/lib/site-content';
+import type { BlogPost } from '../../../../src/lib/posts';
+
+const workspace = Astro.locals.workspace;
+if (!workspace) return new Response(null, { status: 404 });
+const native = workspace.management;
+const route = Astro.params.route ?? '';
+const pages = { '': Home, archive: Archive, about: About, notes: Notes, friends: Friends, nav: Navigation, projects: Projects };
+const management = {
+  settings: '站点设置', announcements: '公告', dashboard: '仪表盘', release: '构建发布',
+  media: '媒体', music: '歌单', comments: '评论', commentSettings: '评论设置',
+};
+const section = route.startsWith('manage/') ? route.slice(7) : '';
+const compose = route === 'write/posts' ? 'posts' : route === 'write/notes' ? 'notes' : route === 'write/projects' ? 'projects' : '';
+const managementTitle = Object.hasOwn(management, section) ? management[section as keyof typeof management] : compose === 'posts' ? '写文章' : compose === 'notes' ? '写随笔' : compose === 'projects' ? '写项目' : '';
+const posts = managementTitle || native ? [] : workspace.entries('posts') as BlogPost[];
+const isSearch = route === 'search' || /^(categories|tags)\/.+/.test(route);
+const term = (Astro.url.searchParams.get('q') ?? '').trim().toLocaleLowerCase();
+const filter = route.split('/').slice(1).join('/').toLocaleLowerCase();
+const results = isSearch ? posts.filter(({ data }) => {
+  if (route.startsWith('tags/')) return data.tags?.some((tag) => tag.toLocaleLowerCase() === filter);
+  if (route.startsWith('categories/')) return data.categories?.some((tag) => tag.toLocaleLowerCase() === filter);
+  return term && [data.title, data.description, ...(data.tags ?? []), ...(data.categories ?? [])]
+    .some((value) => value?.toLocaleLowerCase().includes(term));
+}) : [];
+const Page = Object.hasOwn(pages, route) ? pages[route as keyof typeof pages] : null;
+const post = route.startsWith('posts/') ? posts.find(({ id }) => id === route.slice(6)) : null;
+const project = route.startsWith('projects/') ? getProjects().find(({ slug }) => slug === route.slice(9)) : null;
+if (!native && !Page && !post && !project && !managementTitle && !isSearch) Astro.response.status = 404;
+---
+{native ? <BaseLayout title={native.title} pageClass="workspace-native-page">
+  <section class="workspace-native" data-workspace-native={native.active} aria-label={native.title}>
+    <div class="main" id="main-content" set:html={native.content}></div>
+    <div id="toast" role="status" hidden></div>
+    <div id="toast-alert" role="alert" hidden></div>
+  </section>
+  <script is:inline set:html={'window.__BOOT__ = ' + JSON.stringify(native.boot).replace(/</g, '\\u003c')}></script>
+  <script is:inline type="module" src="/admin-assets/admin.js"></script>
+</BaseLayout> : managementTitle ? <WorkspacePage title={managementTitle} section={compose ? "write-" + compose : section} /> :
+  isSearch ? <WorkspacePage title="搜索文章">
+    <form class="workspace-search" action="/admin/edit/search/" role="search">
+      <label for="search-input">搜索标题、摘要、标签或分类</label>
+      <input type="search" id="search-input" name="q" value={term} />
+      <button type="submit">搜索</button>
+    </form>
+    {(term || filter) && <p>{results.length} 篇匹配</p>}
+    <ul>{results.map(({ id, data }) => <li><a href={'/admin/edit/posts/' + id.split('/').map(encodeURIComponent).join('/') + '/'}>{data.title}</a></li>)}</ul>
+  </WorkspacePage> :
+  Page ? <Page posts={posts} notes={route === 'notes' ? workspace.entries('notes') : undefined} /> :
+  post ? <Post post={post} posts={posts} /> :
+  project ? <Project project={project} /> :
+  <WorkspacePage title="未找到页面"><a href="/admin/edit/">返回编辑首页</a></WorkspacePage>}

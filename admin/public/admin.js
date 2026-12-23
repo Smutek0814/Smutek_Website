@@ -13,7 +13,8 @@ import { initInterface, enhancePage, notify, confirmAction, loginSuccess } from 
 import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/admin-assets/motion.js?v=20261030-editorial-1';
 
 (() => {
-  initInterface();
+  const embedded = Boolean(document.querySelector('[data-workspace-native]'));
+  if (!embedded) initInterface();
   // 页面级启动数据：无刷新导航换页后由 initPage 重新读取（boot / csrf 都是活值）。
   let boot = window.__BOOT__ || {};
 
@@ -294,7 +295,8 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
           } else if (boot.isNew) {
             // 保存成功后再跳转：先清空未保存标记，否则跳转会被自己的确认框拦下。
             resetEditorTracking();
-            navigate(`/admin/${collection}/edit?path=${encodeURIComponent(result.id)}`);
+            const editPath = embedded ? `/admin/edit/manage/${collection}/edit/` : `/admin/${collection}/edit`;
+            navigate(`${editPath}?path=${encodeURIComponent(result.id)}`);
           } else {
             markSaved();
             saveBtn.textContent = '已保存';
@@ -734,22 +736,24 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
     }
   }
 
-  function pickAndUpload(targetInputId) {
+  function pickAndUpload(target) {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
     input.onchange = () => {
       const file = input.files && input.files[0];
       if (file) uploadFile(file, (result) => {
-        const target = targetInputId && document.getElementById(targetInputId);
-        if (target) target.value = result.url;
+        if (target) {
+          target.value = result.url;
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       });
     };
     input.click();
   }
 
   document.querySelectorAll('[data-upload-target]').forEach((btn) => {
-    btn.addEventListener('click', () => pickAndUpload(btn.getAttribute('data-upload-target')));
+    btn.addEventListener('click', () => pickAndUpload(document.getElementById(btn.dataset.uploadTarget)));
   });
 
   const uploadInput = document.getElementById('upload-input');
@@ -910,6 +914,38 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
   // ===== 页面内容（主页 hero + 关于页 + 页脚） =====
   const profileSave = document.getElementById('profile-save');
   if (profileSave) {
+    if (embedded) {
+      for (const input of [document.querySelector('[data-presentation-key="avatar"]'), document.getElementById('p-hero-background-url')].filter(Boolean)) {
+        const controls = document.createElement('div');
+        controls.className = 'management-media-actions';
+        const upload = document.createElement('button');
+        upload.type = 'button';
+        upload.className = 'btn btn--sm';
+        upload.textContent = '上传图片';
+        upload.addEventListener('click', () => pickAndUpload(input), { signal });
+        const select = document.createElement('select');
+        select.className = 'input management-media-select';
+        select.setAttribute('aria-label', input.dataset.presentationKey === 'avatar' ? '从媒体库选择头像' : '从媒体库选择背景');
+        select.append(new Option('从媒体库选择', ''));
+        select.addEventListener('change', () => {
+          if (!select.value) return;
+          input.value = select.value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, { signal });
+        controls.append(select, upload);
+        const field = input.closest('.field');
+        if (field) {
+          const group = document.createElement('div');
+          group.className = 'management-media-field';
+          field.before(group);
+          group.append(field, controls);
+        }
+        api('/api/media').then(({ items }) => {
+          if (signal.aborted) return;
+          for (const item of items) select.append(new Option(item.name, item.url));
+        }).catch((error) => toast(error.message, true));
+      }
+    }
     const collectPresentation = () => {
       const values = {};
       document.querySelectorAll('[data-presentation-key]').forEach((input) => {
@@ -1723,7 +1759,7 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
   // 顶部细进度条：导航请求期间流动提示。
   const navProgress = document.createElement('div');
   navProgress.className = 'nav-progress';
-  document.body.append(navProgress);
+  if (!embedded) document.body.append(navProgress);
   const progressStart = () => navProgress.classList.add('is-active');
   const progressDone = () => navProgress.classList.remove('is-active');
 
@@ -1776,7 +1812,7 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
       if (mainEl) mainEl.dataset.profileDirty = 'false';
     }
     // 白名单校验（独立早退）：路由形状不符直接整页跳转交回浏览器。
-    if (!isAllowedAdminRoute(rel)) {
+    if (embedded || !isAllowedAdminRoute(rel)) {
       location.href = target.href;
       return;
     }
@@ -1858,6 +1894,7 @@ import { appear, dismiss, enterPage, leavePage, resetPage, flipLayout } from '/a
 
   // 内链点击拦截：仅同源 /admin 路径走无刷新导航，修饰键/新标签保持原生行为。
   document.addEventListener('click', (e) => {
+    if (embedded) return;
     const a = e.target.closest('a[href^="/admin"]');
     if (!a || e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
